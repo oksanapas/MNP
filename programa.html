@@ -24,16 +24,18 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Golos Text",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Unbounded,"Golos Text",sans-serif;font-weight:600;line-height:1.15;text-wrap:balance;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
-.top{background:var(--navy);color:#fff;padding:22px max(4vw,16px) 0}
-.top h1{font-size:clamp(22px,3vw,32px)}
-.top p{margin:6px 0 16px;color:#c9d6ea;max-width:70ch}
-.steps{display:flex;gap:4px;overflow-x:auto;max-width:1240px}
-.steps button{flex:none;border:0;background:transparent;color:#c9d6ea;padding:12px 16px 14px;border-radius:10px 10px 0 0;cursor:pointer;min-height:44px;font-weight:500}
-.steps button b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ffffff22;margin-right:8px;font-size:13px}
+.top{background:var(--navy);color:#fff;padding:8px max(4vw,16px) 0}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 14px}
+.top h1{font-size:15px;font-weight:500;padding-bottom:12px;flex:none}
+.steps{display:flex;gap:2px;overflow-x:auto;flex:1 1 0;min-width:0}
+@media(min-width:1000px){.top .wrap{flex-wrap:nowrap}}
+@media(max-width:999px){.top h1{padding-bottom:2px;width:100%}.steps{flex-basis:100%}}
+.steps button{flex:none;border:0;background:transparent;color:#c9d6ea;padding:8px 10px 10px;border-radius:10px 10px 0 0;cursor:pointer;min-height:44px;font-weight:500}
+.steps button b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#ffffff22;margin-right:6px;font-size:12px}
 .steps button[aria-current=true]{background:var(--sheet);color:var(--ink)}
 .steps button[aria-current=true] b{background:var(--teal);color:#fff}
-.steps .pc{font-size:13px;opacity:.75;margin-left:6px}
-main{background:var(--sheet);min-height:70vh;padding:28px max(4vw,16px) 120px}
+.steps .pc{font-size:12px;opacity:.75;margin-left:4px}
+main{background:var(--sheet);min-height:70vh;padding:20px max(4vw,16px) 120px}
 .wrap{max-width:1240px;margin:0 auto}
 .lead{margin-bottom:18px}
 .lead h2{font-size:clamp(20px,2.4vw,26px)}
@@ -201,7 +203,6 @@ table.chk select{width:auto;padding:6px 8px}
 <header class="top">
   <div class="wrap">
     <h1>Конструктор навчальної програми</h1>
-    <p>Завантажте модельну навчальну програму — і складіть на її основі власну: допишіть вступну й прикінцеву частини, розподіліть години, упорядкуйте теми, уточніть зміст і види діяльності.</p>
     <nav class="steps" id="steps" aria-label="Кроки"></nav>
   </div>
 </header>
@@ -1261,7 +1262,7 @@ const RESET_BTN=`<button class="btn ghost" data-act="reset" style="color:var(--a
 const next=()=>S.step<4?`<div class="row" style="margin-top:6px"><button class="btn pri" data-step="${S.step+1}">Далі: ${STEPS[S.step+1]}</button></div>`:"";
 function viewStart(){
   const m=S.meta, nT=topics().length;
-  return `<div class="lead"><h2>З чого почати</h2><p>Інструмент працює у вашому браузері: файл нікуди не надсилається, а введене зберігається на цьому пристрої автоматично. Щоб перенести роботу на інший комп’ютер, збережіть файл проєкту на останньому кроці.</p></div>
+  return `<div class="lead"><h2>З чого почати</h2><p>Завантажте модельну навчальну програму — і складіть на її основі власну: допишіть вступну й прикінцеву частини, розподіліть години, сплануйте оцінювання. Інструмент працює у вашому браузері: файл нікуди не надсилається, а введене зберігається на цьому пристрої автоматично. Щоб перенести роботу на інший комп’ютер, збережіть файл проєкту на останньому кроці.</p></div>
   <div class="drop" id="drop" tabindex="0" role="button" aria-label="Завантажити модельну навчальну програму">
     <h3>${nT?"Завантажити іншу модельну навчальну програму":"Завантажте модельну навчальну програму (.docx)"}</h3>
     <p>Перетягніть файл сюди або натисніть. Буде розпізнано вступну частину, таблицю основної частини з темами та прикінцеву частину.</p>
