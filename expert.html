@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Експертиза програми</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=PT+Serif:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: спокійний робочий інструмент експерта, без декору
+   IDEA: роздрукована програма, по якій експерт іде маркером розділ за розділом
+   PICTURE: сам документ програми з підсвіткою розділу; поруч аркуш питань із позначками «проблема / гаразд»
+   COLOUR and TYPE: білий аркуш, чорнило, бірюза інструмента, жовтий маркер, теплий червоний для проблем; PT Serif — текст програми, Golos Text — інтерфейс
+   LAYOUT: два стовпці ≥ 900px; на вужчих — панель знизу як висувний аркуш */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f2,#0f1417);--paper:light-dark(#ffffff,#171e22);--ink:light-dark(#16202a,#e6ebee);--mute:light-dark(#5b6873,#9aa7b1);
+--line:light-dark(#d9dfe3,#2b353c);--acc:light-dark(#0f7b74,#43c2b8);--acc2:light-dark(#e3f3f1,#173a37);
+--mark:light-dark(#ffe066,#6b5a12);--bad:light-dark(#b3261e,#ff8a80);--bad2:light-dark(#fdecea,#3a1c1a);--ok:light-dark(#2e7d5b,#6fd3a5);--ok2:light-dark(#e8f5ee,#16302a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{background:var(--paper);border-bottom:1px solid var(--line);padding:18px max(4vw,16px) 0}
+h1{font-size:clamp(22px,3vw,30px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 14px;max-width:72ch}
+.top{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:end;justify-content:space-between}
+.grp{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.grp input{width:min(280px,60vw);padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{border:0;background:none;padding:12px 16px;border-bottom:3px solid transparent;font-weight:600;color:var(--mute);min-height:44px}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.n{display:inline-block;min-width:22px;padding:0 6px;border-radius:11px;background:var(--bad);color:#fff;font-size:13px;text-align:center;margin-left:4px}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;padding:22px max(4vw,16px) 60px;max-width:1400px;margin:0 auto}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:clamp(18px,3vw,40px);box-shadow:0 1px 2px #0001}
+.doc{font-family:"PT Serif",Georgia,serif;font-size:16.5px}
+.doc h2{font-family:"Golos Text",sans-serif;font-size:19px;margin:26px 0 8px}
+.doc h3{font-family:"Golos Text",sans-serif;font-size:16px;margin:0 0 4px;padding-right:96px}
+.doc h4{font-family:"Golos Text",sans-serif;font-size:15px;margin:8px 0 2px;font-weight:600}
+.blk{position:relative;padding:12px 14px;margin:0 -14px 4px;border-radius:8px;border-left:4px solid transparent;cursor:pointer;transition:background .15s}
+.blk:hover{background:var(--acc2)}
+.blk.sel{background:var(--mark);border-left-color:var(--ink)}
+.blk p{margin:0 0 6px}
+.tit{text-align:center;padding:16px 14px;margin:0 -14px 4px}.tit p{margin:0 0 10px}.tit>p:first-child{padding:0 96px}.caps{text-transform:uppercase;letter-spacing:.02em}
+.miss{border:2px dashed var(--line);margin-top:22px;font-family:"Golos Text",sans-serif;font-size:15px}
+.tags{position:absolute;top:10px;right:10px;display:flex;gap:4px;font:600 12px "Golos Text",sans-serif}
+.tags span{padding:1px 7px;border-radius:10px;background:var(--paper);border:1px solid var(--line);color:var(--mute)}
+.tags .b{background:var(--bad);border-color:var(--bad);color:#fff}
+.blk[data-b=tbl]{padding-top:38px}
+.mt{width:100%;min-width:540px;border-collapse:collapse;font-size:14px;line-height:1.4}
+.mt th{font:600 13px "Golos Text",sans-serif;background:var(--acc2);border:1px solid var(--line);padding:6px;vertical-align:middle}
+.mt td{border:1px solid var(--line);padding:6px 8px;vertical-align:top;background:var(--paper)}.mt td p{margin:0 0 4px}
+.blk.sel .mt td{background:#fffbe6}.blk.sel .mt th{background:var(--mark)}
+:root[data-theme=dark] .blk.sel .mt td{background:#2a2612}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .blk.sel .mt td{background:#2a2612}}
+.mt th:first-child,.mt td.hd{width:64px;text-align:center}.mt td.h{font-weight:700;font-family:"Golos Text",sans-serif}
+.scroll{overflow-x:auto}
+aside{position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px);overflow:auto}
+.pan{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px}
+.pan h2{font-size:19px;margin:0 0 2px;line-height:1.25}
+.hint{color:var(--mute);font-size:14px;margin:0 0 12px}
+.qc{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 10px}
+.qc.p{border-color:var(--bad);background:var(--bad2)}
+.qc.ok{border-color:var(--ok);background:var(--ok2)}
+.qc>p{margin:0 0 10px;font-size:15.5px;line-height:1.45}
+blockquote{margin:0 0 10px;padding:8px 12px;border-left:3px solid var(--acc);background:var(--acc2);font-size:14px;border-radius:0 6px 6px 0}
+blockquote b{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-bottom:2px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:6px 14px;min-height:40px;font-weight:600;font-size:14px}
+.seg button.on[data-v=p]{background:var(--bad);border-color:var(--bad);color:#fff}
+.seg button.on[data-v=ok]{background:var(--ok);border-color:var(--ok);color:#fff}
+.tip{margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--paper);border:1px solid var(--line);font-size:14.5px}
+.tip b{display:block;color:var(--acc);font-size:13px;margin-bottom:2px}
+.note{display:block;width:100%;margin-top:8px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:16px;resize:vertical}
+.btn{border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:9px 16px;min-height:44px;font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.sm{min-height:36px;padding:5px 12px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.sec{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:10px 12px;margin-bottom:6px;min-height:44px}
+.sec:hover{border-color:var(--acc)}
+.sec .m{font-size:13px;color:var(--mute);white-space:nowrap}.sec .m b{color:var(--bad)}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:4px 0 14px}.bar i{display:block;height:100%;background:var(--acc)}
+.kpi{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 18px}
+.kpi div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px 16px;min-width:140px}
+.kpi strong{display:block;font-size:30px;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mute)}
+.sumsec h3{font-size:17px;margin:22px 0 8px}
+.si{border-left:4px solid var(--bad);background:var(--paper);border-radius:0 8px 8px 0;padding:10px 14px;margin-bottom:8px;font-size:15px}
+.si .tip{margin-top:6px}
+.si i{color:var(--mute)}
+textarea.concl{width:100%;min-height:110px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);font-size:16px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:8px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.toast.on{opacity:1}
+.empty{color:var(--mute)}
+.full{grid-column:1/-1;max-width:980px}
+.grab{display:none}
+@media(max-width:900px){
+ main{grid-template-columns:minmax(0,1fr);padding-bottom:45vh}
+ aside{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:60vh;z-index:10;box-shadow:0 -6px 24px #0003;border-radius:14px 14px 0 0}
+ aside .pan{border-radius:14px 14px 0 0;border-bottom:0}
+ aside.min{max-height:60px;overflow:hidden}
+ .grab{display:block;width:100%;border:0;background:var(--paper);padding:6px 0;color:var(--mute);font-size:13px;min-height:36px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top">
+  <div>
+   <h1>Експертиза програми «Цифрові моделі та комп’ютерний експеримент»</h1>
+   <p class="sub">Близько 20 хвилин: прочитайте програму (5 хв), пройдіть 13 питань за розділами (13 хв), перегляньте підсумок (2 хв). Натисніть розділ — праворуч з’являться питання. Позначте «Проблема» або «Гаразд»; до кожної проблеми з’явиться порада, як покращити.</p>
+  </div>
+  <div class="grp"><label for="grp">Група</label><input id="grp" placeholder="Назва або склад групи"></div>
+ </div>
+ <nav role="tablist" id="nav">
+  <button role="tab" data-v="prog" aria-selected="true">Програма</button>
+  <button role="tab" data-v="sum" aria-selected="false">Підсумок групи <span class="n" id="nSum">0</span></button>
+ </nav>
+</header>
+<main id="main"></main>
+<div class="toast" id="toast" role="status"></div>
+<template id="docTpl">
+<div class="doc">
+ <div class="blk tit" data-b="title"><p class="c"><b>Назва закладу освіти</b></p><p class="c caps"><b>Навчальна програма</b></p><p class="c"><b>«Цифрові моделі та комп’ютерний експеримент. 10 клас»</b></p><p class="c">для закладів загальної середньої освіти,<br>розроблена на основі модельної навчальної програми</p><p class="c">2026</p></div>
+ <h2>Вступна частина</h2>
+ <div class="blk" data-b="goal"><h3>Мета і завдання</h3><h4>Мета</h4><p>Сформувати знання про цифрові моделі та комп’ютерний експеримент, навчити використовувати цифрові інструменти для побудови моделей і дослідження процесів, розвивати критичне, логічне та системне мислення.</p><p>Курс знайомить учнів із можливостями цифрового моделювання для дослідження процесів і явищ. Учні розглядають приклади моделей із природничих наук, економіки, суспільства й технологій, навчаються створювати власні моделі та проводити комп’ютерні експерименти.</p></div>
+ <div class="blk" data-b="place"><h3>Місце предмета (курсу) в освітній траєкторії</h3><p><b>Статус:</b> Вибірковий профільний освітній компонент</p><p><b>Клас(и):</b> 10 клас</p><p><b>Профіль(і):</b> математичного, природничого, економічного, ІТ та інших профілів</p></div>
+ <div class="blk" data-b="proj"><h3>Компетентнісне завдання і навчальний проєкт</h3><h4>Навчальний проєкт</h4><p><b>Назва проєкту</b><br>Підсумковий проєкт</p><p><b>Мета</b><br>Учні обирають один із запропонованих учителем процесів, створюють його цифрову модель, проводять експеримент і презентують результат.</p><p><b>Тривалість</b><br>3 години (тема 7).</p><p><b>Продукт</b><br>Цифрова модель обраного процесу та результати комп’ютерного експерименту.</p><p><b>Форма презентації</b><br>Презентація результату.</p></div>
+ <h2>Основна частина</h2>
+ <div class="blk" data-b="tbl"><div class="scroll"><table class="mt"><thead><tr><th>Кількість годин</th><th>Очікувані результати навчання</th><th>Пропонований зміст</th><th>Пропоновані види навчальної діяльності</th><th>Пропоновані засоби навчання / обладнання</th></tr></thead><tbody><tr><td class="h hd">6</td><td class="h" colspan="4">Тема 1. Моделі. Види та властивості моделей</td></tr><tr><td></td><td><p>Знає основні поняття цифрового моделювання.</p></td><td><p>Поняття моделі та моделювання.</p><p>Матеріальні й інформаційні моделі.</p><p>Властивості моделей.</p><p>Відповідність моделі реальному об’єкту.</p></td><td><p>Слухають пояснення.</p><p>Аналізують запропоновані вчителем приклади.</p><p>Визначають види моделей.</p><p>Виконують тестові завдання.</p></td><td></td></tr></tbody><tbody><tr><td class="h hd">5</td><td class="h" colspan="4">Тема 2. Етапи комп’ютерного моделювання</td></tr><tr><td></td><td><p>Розуміє етапи побудови комп’ютерної моделі.</p></td><td><p>Постановка задачі.</p><p>Визначення параметрів.</p><p>Формалізація.</p><p>Побудова моделі.</p><p>Перевірка моделі.</p></td><td><p>Працюють із готовими прикладами.</p><p>Відтворюють запропоновані моделі за покроковою інструкцією.</p></td><td></td></tr></tbody><tbody><tr><td class="h hd">6</td><td class="h" colspan="4">Тема 3. Математичні та цифрові моделі</td></tr><tr><td></td><td><p>Створює просту цифрову модель за заданим алгоритмом.</p></td><td><p>Математичний опис процесів.</p><p>Змінні та параметри.</p><p>Залежності між величинами.</p><p>Способи представлення результатів.</p></td><td><p>Практична робота: створення запропонованої вчителем математичної моделі та перевірка отриманого результату.</p></td><td></td></tr></tbody><tbody><tr><td class="h hd">5</td><td class="h" colspan="4">Тема 4. Побудова моделей у середовищі електронних таблиць</td></tr><tr><td></td><td><p>Створює просту цифрову модель за заданим алгоритмом.</p></td><td><p>Формули, функції, абсолютні й відносні посилання.</p><p>Табличне представлення моделі.</p><p>Побудова графіків.</p></td><td><p>Практична робота: побудова моделі за готовим зразком у Microsoft Excel.</p></td><td><p>Microsoft Excel</p></td></tr></tbody><tbody><tr><td class="h hd">5</td><td class="h" colspan="4">Тема 5. Побудова моделей засобами Python</td></tr><tr><td></td><td><p>Створює просту цифрову модель за заданим алгоритмом.</p></td><td><p>Змінні, обчислення, умовні конструкції, цикли.</p><p>Реалізація математичної моделі програмними засобами.</p></td><td><p>Практична робота: реалізація заданої моделі мовою Python за запропонованим алгоритмом.</p></td><td><p>Python</p></td></tr></tbody><tbody><tr><td class="h hd">5</td><td class="h" colspan="4">Тема 6. Комп’ютерний експеримент та аналіз результатів</td></tr><tr><td></td><td><p>Проводить комп’ютерний експеримент за інструкцією.</p><p>Аналізує отримані результати та формулює висновки.</p></td><td><p>Зміна параметрів моделі.</p><p>Серія експериментів.</p><p>Збирання результатів.</p><p>Побудова таблиць і графіків.</p></td><td><p>Змінюють задані параметри готової моделі.</p><p>Фіксують результати.</p><p>Формулюють висновки.</p></td><td></td></tr></tbody><tbody><tr><td class="h hd">3</td><td class="h" colspan="4">Тема 7. Підсумковий проєкт</td></tr><tr><td></td><td><p>Створює просту цифрову модель за заданим алгоритмом.</p><p>Проводить комп’ютерний експеримент за інструкцією.</p><p>Аналізує отримані результати та формулює висновки.</p><p>Розвиває критичне, логічне та системне мислення.</p></td><td></td><td><p>Обирають один із запропонованих учителем процесів.</p><p>Створюють його цифрову модель.</p><p>Проводять експеримент.</p><p>Презентують результат.</p></td><td></td></tr></tbody><tbody><tr><td class="h hd">35</td><td class="h" colspan="4">Разом годин</td></tr></tbody></table></div></div>
+ <h2>Прикінцева частина</h2>
+ <div class="blk" data-b="meth"><h3>Методичні рекомендації, програмні інструменти та ресурси</h3><h4>Організація навчання</h4><p>Основна увага приділяється засвоєнню понять і технології комп’ютерного моделювання.</p></div>
+ <div class="blk" data-b="tools"><h4>Програмні інструменти та ресурси</h4><p>Microsoft Excel, Python, презентації вчителя, готові приклади моделей, інструкції до практичних робіт.</p></div>
+ <div class="blk" data-b="assess"><h3>Система оцінювання</h3><h4>Співвідношення формувального, поточного та підсумкового оцінювання</h4><p>Оцінювання здійснюється за результатами тестів із теоретичного матеріалу, виконання практичних робіт, правильності отриманих результатів, підсумкового проєкту.</p><p>Підсумкова оцінка: теоретичні тести — 40 %, практичні роботи — 40 %, підсумковий проєкт — 20 %.</p></div>
+<div class="blk miss" data-b="miss"><h3>Чого бракує в програмі?</h3><p>Вимоги передбачають кілька обов’язкових компонентів, яких може не бути в тексті: диференціацію, професійне самовизначення й партнерів, використання ШІ, академічну доброчесність. Натисніть, щоб перевірити.</p></div>
+</div>
+</template><script>
+{
+const GOAL_IFO="Метою інформатичної освітньої галузі є розвиток особистості здобувача освіти, здатного ефективно використовувати цифрові інструменти та технології для розв’язання проблем, особистого і професійного розвитку, творчого самовираження, забезпечення власного та суспільного добробуту, критично і креативно мислити, безпечно та відповідально діяти в інформаційному суспільстві.";
+/* розділи програми в порядку читання; q: [питання, порада, цитата?] */
+const SEC=[
+ {id:"goal",t:"Мета і завдання",q:[
+  ["Порівняйте мету курсу з метою інформатичної освітньої галузі. Чи це мета компетентнісного курсу? Які складники мети галузі в ній відображено, а які — ні?","Сформулюйте мету через здатність діяти: що учень зможе робити з моделями і в яких ситуаціях. Покажіть зв’язок із метою галузі: розв’язання проблем цифровими інструментами, творче самовираження, критичне й креативне мислення, відповідальна діяльність.",GOAL_IFO],
+  ["Мета заявляє розвиток критичного, логічного та системного мислення. Чи є в програмі діяльність, де учень мусить мислити критично?","Додайте діяльність, що вимагає критичного мислення: оцінити адекватність моделі, знайти її межі, порівняти дві моделі, перевірити висновок на реальних даних. Опишіть, за якими ознаками це оцінюють."]]},
+ {id:"place",t:"Місце курсу в освітній траєкторії",q:[
+  ["Курс адресовано «математичному, природничому, економічному, ІТ та іншим» профілям, рівень не вказано. Чи зрозуміло, для кого цей курс і як він враховує профіль учнів?","Укажіть рівень і звузьте адресата до 1–2 профілів або опишіть адаптацію: однакова структура завдання, але різні контексти, дані й приклади для кожного профілю."]]},
+ {id:"proj",t:"Компетентнісне завдання і навчальний проєкт",q:[
+  ["Чи описано компетентнісне завдання? Чи має проєкт реальну проблему й адресата, чи це ще одна практична робота за інструкцією?","Опишіть компетентнісне завдання (ситуація, проблема, адресат, продукт). Для проєкту визначте реальну проблему й замовника, етапи, ролі в команді та вимоги до захисту; дайте учням самим сформулювати дослідницьке питання."]]},
+ {id:"tbl",t:"Основна частина (таблиця)",q:[
+  ["Яка частка годин іде на теорію про моделі, а яка — на власне моделювання, експеримент і проєкт? Чи відповідає це назві курсу?","Перерозподіліть години на користь практики: скоротіть теорію в темах 1–2, збільште час на експеримент і проєкт, додайте резерв і години на підсумкове оцінювання."],
+  ["Чи можна спостерігати й перевірити результати «знає», «розуміє», «розвиває мислення»? Чи мають результати індекси з модельної програми?","Візьміть результати з модельної програми з індексами у квадратних дужках. Замініть «знає», «розуміє» дієсловами дії: пояснює, порівнює, обґрунтовує, оцінює, створює."],
+  ["Проаналізуйте дієслова в колонці діяльності: «слухають», «відтворюють», «виконують за зразком»… Яка частка діяльності репродуктивна? Чи відповідає рівень самостійності профільній школі?","Додайте дослідницькі й творчі види діяльності: учні висувають гіпотезу, самі обирають параметри, будують і порівнюють моделі, обґрунтовують висновки. Інструкцію лишіть як підтримку для тих, кому вона потрібна."],
+  ["Що в змісті нове порівняно з базовою школою і що стосується саме моделювання: адекватності моделі, її меж, роботи з реальними даними?","Приберіть повторення базових конструкцій таблиць і Python; додайте адекватність і межі моделі, похибки, перевірку на реальних даних з профільних предметів."]]},
+ {id:"meth",t:"Організація навчання",q:[
+  ["Організацію навчання описано одним реченням: «Основна увага приділяється засвоєнню понять…». Чи узгоджується воно з практичною спрямованістю курсу?","Опишіть організацію навчання через діяльність учнів: структуру типового уроку, дослідницьке навчання, експеримент, роботу з даними, форми роботи (парна, групова)."]]},
+ {id:"assess",t:"Система оцінювання",q:[
+  ["Чи відповідає оцінювання результатам курсу: 40 % — теоретичні тести, «правильність отриманих результатів» експерименту?","Зменште вагу тестів на відтворення; оцінюйте моделі, експерименти й обґрунтованість висновків, а не «правильну відповідь»."],
+  ["Чи є критерії або рубрики для проєкту й компетентнісного завдання? Чи описано формувальне оцінювання, само- та взаємооцінювання?","Додайте рубрики з 4–6 критеріїв з описами рівнів для проєкту й завдання; опишіть формувальне оцінювання й самооцінювання за критеріями."]]},
+ {id:"miss",t:"Чого бракує в програмі",q:[
+  ["Чи описано диференціацію та підтримку учнів з різним рівнем підготовки?","Додайте вхідну діагностику й рівневі завдання з різною мірою підтримки: зразок → підказка → самостійно → виклик."],
+  ["Чи є в програмі використання ШІ, правила академічної доброчесності, зв’язок із професіями й зовнішніми партнерами?","Опишіть, для чого учні використовують ШІ і як позначають його використання; додайте правила доброчесності й роботи з даними; назвіть професії, де застосовують моделювання, і 1–2 реалістичних партнерів."]]}
+].map(s=>({...s,q:s.q.map(([t,tip,quote],i)=>({id:s.id+i,t,tip,quote}))}));
+const SM=Object.fromEntries(SEC.map(s=>[s.id,s]));
+const KEY="expert-cmce-v4";
+let S={group:"",m:{},n:{},concl:"",view:"prog"};
+try{const o=JSON.parse(localStorage.getItem(KEY)||"null"); if(o&&o.m) S=Object.assign(S,o);}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+let sel=null, minPanel=false, resetArm=false;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast=t=>{const e=$("#toast"); e.textContent=t; e.classList.add("on"); clearTimeout(toast.h); toast.h=setTimeout(()=>e.classList.remove("on"),2200);};
+const stat=s=>({done:s.q.filter(q=>S.m[q.id]).length,bad:s.q.filter(q=>S.m[q.id]==="p").length,all:s.q.length});
+const problems=()=>SEC.flatMap(s=>s.q.filter(q=>S.m[q.id]==="p").map(q=>({s,q})));
+
+function qcHTML(q){ const m=S.m[q.id]||"";
+ return `<div class="qc ${m}" id="qc-${q.id}"><p>${esc(q.t)}</p>${q.quote?`<blockquote><b>Мета інформатичної освітньої галузі (Державний стандарт)</b>${esc(q.quote)}</blockquote>`:""}
+ <div class="seg" role="group" aria-label="Оцінка"><button type="button" data-m="${q.id}" data-v="p" class="${m==="p"?"on":""}" aria-pressed="${m==="p"}">Проблема</button><button type="button" data-m="${q.id}" data-v="ok" class="${m==="ok"?"on":""}" aria-pressed="${m==="ok"}">Гаразд</button></div>
+ ${m==="p"?`<div class="tip"><b>Як покращити</b>${esc(q.tip)}</div><textarea class="note" data-n="${q.id}" rows="1" placeholder="Коментар групи — необов’язково" aria-label="Коментар групи">${esc(S.n[q.id]||"")}</textarea>`:""}</div>`; }
+function overviewHTML(){
+ const tot=SEC.reduce((a,s)=>a+s.q.length,0), done=SEC.reduce((a,s)=>a+stat(s).done,0);
+ return `<h2>Розділи програми</h2><p class="hint">Переглянуто ${done} з ${tot} питань · проблем: ${problems().length}</p><div class="bar"><i style="width:${Math.round(done/tot*100)}%"></i></div>
+ ${SEC.map(s=>{const t=stat(s); return `<button class="sec" data-s="${s.id}"><span>${esc(s.t)}</span><span class="m">${t.done}/${t.all}${t.bad?` · <b>${t.bad} пробл.</b>`:""}</span></button>`;}).join("")}`;
+}
+function panelHTML(){
+ let body;
+ if(!sel) body=overviewHTML();
+ else { const s=SM[sel], t=stat(s), i=SEC.indexOf(s), nx=SEC[i+1];
+  body=`<p class="hint" style="margin:0 0 4px"><button class="btn sm" data-act="clear">← Усі розділи</button></p><h2>${esc(s.t)}</h2><p class="hint">Переглянуто ${t.done} з ${t.all} · проблем: ${t.bad}</p>${s.q.map(qcHTML).join("")}
+  <div class="row">${nx?`<button class="btn pri" data-s="${nx.id}">Далі: ${esc(nx.t)} →</button>`:`<button class="btn pri" data-act="tosum">До підсумку →</button>`}</div>`; }
+ return `<button class="grab" data-act="grab">${minPanel?"▲ Розгорнути питання":"▼ Згорнути"}</button><div class="pan">${body}</div>`;
+}
+function marks(){
+ document.querySelectorAll(".blk").forEach(el=>{ const s=SM[el.dataset.b]; if(!s) return; const t=stat(s);
+  el.classList.toggle("sel",sel===s.id);
+  let g=el.querySelector(":scope>.tags"); if(!g){g=document.createElement("div");g.className="tags";el.appendChild(g);}
+  g.innerHTML=`<span title="Переглянуто питань">${t.done}/${t.all}</span>${t.bad?`<span class="b" title="Проблем">${t.bad}</span>`:""}`;
+  el.setAttribute("aria-label",s.t); });
+}
+const counts=()=>{ $("#nSum").textContent=problems().length; };
+function renderAside(){ const a=$("#aside"); if(a){ a.innerHTML=panelHTML(); a.classList.toggle("min",minPanel); } }
+
+function render(){
+ counts();
+ document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.v===S.view)));
+ const m=$("#main");
+ if(S.view==="prog"){
+  m.innerHTML=`<section class="sheet" aria-label="Текст програми"></section><aside id="aside"></aside>`;
+  m.firstChild.appendChild($("#docTpl").content.cloneNode(true));
+  m.querySelectorAll(".blk").forEach(el=>{ if(!SM[el.dataset.b]){ el.classList.remove("blk"); return; } el.tabIndex=0;el.setAttribute("role","button");});
+  marks(); renderAside();
+ } else {
+  const P=problems(), done=SEC.reduce((a,s)=>a+stat(s).done,0), tot=SEC.reduce((a,s)=>a+s.q.length,0);
+  m.innerHTML=`<section class="full"><div class="kpi"><div><strong>${P.length}</strong><span>проблем знайдено</span></div><div><strong>${done}/${tot}</strong><span>питань переглянуто</span></div><div><strong>${SEC.filter(s=>stat(s).bad).length}</strong><span>розділів із проблемами</span></div></div>
+  <div class="row" style="margin:0 0 16px"><button class="btn pri" data-act="docx">Завантажити .docx</button><button class="btn" data-act="copy">Копіювати як текст</button><button class="btn" data-act="reset">${resetArm?"Точно очистити все?":"Очистити все"}</button></div>
+  ${P.length?SEC.filter(s=>stat(s).bad).map(s=>`<div class="sumsec"><h3>${esc(s.t)}</h3>${s.q.filter(q=>S.m[q.id]==="p").map(q=>`<div class="si">${esc(q.t)}${S.n[q.id]?`<br><i>Коментар групи:</i> ${esc(S.n[q.id])}`:""}<div class="tip"><b>Як покращити</b>${esc(q.tip)}</div></div>`).join("")}</div>`).join(""):`<p class="empty">Ще не позначено жодної проблеми. Поверніться до вкладки «Програма» і натисніть розділ.</p>`}
+  <div class="sumsec"><h3>Висновок групи</h3><p class="hint">Які ідеї та підходи з нашого курсу ви побачили в програмі? Чого бракує найбільше? Що варто виправити насамперед?</p><textarea class="concl" id="concl" aria-label="Висновок групи">${esc(S.concl)}</textarea></div></section>`;
+  $("#concl").addEventListener("input",e=>{S.concl=e.target.value; save();});
+ }
+}
+
+const main=$("#main");
+main.addEventListener("click",e=>{
+ const t=e.target.closest("button,.blk"); if(!t) return; const d=t.dataset;
+ if(d.m){ S.m[d.m]=S.m[d.m]===d.v?"":d.v; if(!S.m[d.m]) delete S.m[d.m]; save(); counts(); marks();
+  const q=SM[sel]?.q.find(x=>x.id===d.m); const el=$("#qc-"+d.m); if(q&&el){ el.outerHTML=qcHTML(q); const h=$("#aside .hint:not([style])"); }
+  const s=SM[sel]; if(s){ const st=stat(s); const h=document.querySelectorAll("#aside .pan > .hint")[1]; if(h) h.textContent=`Переглянуто ${st.done} з ${st.all} · проблем: ${st.bad}`; }
+  if(S.m[d.m]==="p") toast("Порада додана до підсумку"); return; }
+ if(d.b){ sel=d.b; minPanel=false; marks(); renderAside(); $("#aside").scrollTop=0; return; }
+ if(d.s){ sel=d.s; minPanel=false; marks(); renderAside(); $("#aside").scrollTop=0; const b=document.querySelector(`.blk[data-b="${d.s}"]`); if(b&&innerWidth>900) b.scrollIntoView({block:"nearest",behavior:"smooth"}); return; }
+ const a=d.act;
+ if(a==="clear"){ sel=null; marks(); renderAside(); }
+ if(a==="grab"){ minPanel=!minPanel; renderAside(); }
+ if(a==="tosum"){ S.view="sum"; sel=null; save(); render(); scrollTo(0,0); }
+ if(a==="copy") copyText();
+ if(a==="docx") exportDocx();
+ if(a==="reset"){ if(!resetArm){ resetArm=true; render(); setTimeout(()=>{resetArm=false; if(S.view==="sum") render();},4000); return; } resetArm=false; S={group:S.group,m:{},n:{},concl:"",view:"sum"}; save(); render(); toast("Очищено"); }
+});
+main.addEventListener("input",e=>{ const n=e.target.dataset.n; if(n){ S.n[n]=e.target.value; save(); } });
+main.addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e.target.matches(".blk")){ e.preventDefault(); e.target.click(); } });
+$("#nav").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; S.view=b.dataset.v; save(); render(); });
+const g=$("#grp"); g.value=S.group; g.addEventListener("input",()=>{S.group=g.value; save();});
+
+function copyText(){
+ let s=`Експертиза програми «Цифрові моделі та комп’ютерний експеримент»\nГрупа: ${S.group||"—"}\nЗнайдено проблем: ${problems().length}\n`;
+ for(const sec of SEC){ const L=sec.q.filter(q=>S.m[q.id]==="p"); if(!L.length) continue; s+=`\n${sec.t}\n`;
+  L.forEach(q=>{ s+=`• ${q.t}\n${S.n[q.id]?`  Коментар групи: ${S.n[q.id]}\n`:""}  Як покращити: ${q.tip}\n`; }); }
+ if(S.concl.trim()) s+=`\nВисновок групи:\n${S.concl.trim()}\n`;
+ navigator.clipboard.writeText(s).then(()=>toast("Скопійовано — вставте в документ чи чат"),()=>toast("Не вдалося скопіювати"));
+}
+let DL=null; try{ window.claude?.use?.("downloads").then(x=>DL=x).catch(()=>{}); }catch(_){}
+const loadDocx=()=>window.docx?Promise.resolve(window.docx):new Promise((ok,no)=>{ const s=document.createElement("script"); s.src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"; s.onload=()=>ok(window.docx); s.onerror=no; document.head.appendChild(s); });
+async function exportDocx(){
+ let D; try{ D=await loadDocx(); }catch(e){ toast("Не вдалося завантажити бібліотеку Word. Скористайтеся «Копіювати як текст»."); return; }
+ const {Document,Packer,Paragraph,TextRun,Table,TableRow,TableCell,WidthType,PageOrientation,HeadingLevel,ShadingType}=D;
+ const cell=(t,o={})=>new TableCell({width:o.w?{size:o.w,type:WidthType.PERCENTAGE}:undefined,columnSpan:o.span,shading:o.h?{type:ShadingType.CLEAR,color:"auto",fill:o.fill||"E7EEF0"}:undefined,children:String(t||"").split("\n").map(x=>new Paragraph({children:[new TextRun({text:x,bold:o.b,size:22})]}))});
+ const W=[44,38,18], rows=[new TableRow({tableHeader:true,children:["Проблема (питання експертизи)","Як покращити","Коментар групи"].map((t,i)=>cell(t,{w:W[i],h:true,b:true}))})];
+ for(const s of SEC){ const L=s.q.filter(q=>S.m[q.id]==="p"); if(!L.length) continue;
+  rows.push(new TableRow({children:[cell(s.t,{span:3,h:true,fill:"F2F2F2",b:true})]}));
+  L.forEach(q=>rows.push(new TableRow({children:[cell(q.t,{w:W[0]}),cell(q.tip,{w:W[1]}),cell(S.n[q.id]||"",{w:W[2]})]}))); }
+ const H=(t,l)=>new Paragraph({heading:l,spacing:{before:200,after:120},children:[new TextRun({text:t,color:"000000"})]});
+ const doc=new Document({styles:{default:{document:{run:{font:"Times New Roman",size:24}}}},sections:[{properties:{page:{size:{orientation:PageOrientation.LANDSCAPE},margin:{top:1000,bottom:1000,left:1000,right:1000}}},children:[
+  H("Експертиза програми «Цифрові моделі та комп’ютерний експеримент»",HeadingLevel.HEADING_1),
+  new Paragraph({children:[new TextRun({text:"Група: ",bold:true}),new TextRun(S.group||"—")]}),
+  new Paragraph({spacing:{after:200},children:[new TextRun({text:"Знайдено проблем: ",bold:true}),new TextRun(String(problems().length))]}),
+  ...(problems().length?[new Table({width:{size:100,type:WidthType.PERCENTAGE},rows})]:[new Paragraph("Проблем не позначено.")]),
+  ...(S.concl.trim()?[H("Висновок групи",HeadingLevel.HEADING_2),...S.concl.trim().split(/\n+/).map(x=>new Paragraph({children:[new TextRun(x)]}))]:[])]}]});
+ const blob=await Packer.toBlob(doc), name=`Експертиза програми${S.group?" — "+S.group.replace(/[\\/:*?"<>|]+/g,""):""}.docx`;
+ if(DL){ try{ await DL.save({filename:name,data:blob}); return; }catch(e){ if(e&&e.code==="declined") return; } }
+ const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1500);
+}
+render();
+}
+</script>
+</body>
+</html>
