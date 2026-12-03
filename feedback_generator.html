@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Генератор підсумків для класу — інформатика (НУШ)</title>
+<title>Коментарі та аркуші для класу — інформатика</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -15,73 +15,126 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Inter',sans-serif;color:var(--ink);background:var(--paper)}
 
-/* ------- control panel (not printed) ------- */
-.panel{max-width:880px;margin:0 auto;padding:28px 16px}
+/* ---------- panel ---------- */
+.panel{max-width:920px;margin:0 auto;padding:28px 16px 8px}
 .panel h1{font-family:'Unbounded';font-weight:700;font-size:22px;margin-bottom:6px}
-.panel .sub{color:var(--muted);font-size:14px;margin-bottom:20px}
-.settings{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
-.settings label{font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:3px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:18px;line-height:1.5}
+.mode{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:16px}
+.mode button{border:0;background:transparent;font:inherit;font-weight:600;font-size:14px;padding:8px 16px;border-radius:999px;cursor:pointer;color:var(--muted)}
+.mode button.on{background:var(--ink);color:#fff}
+.settings{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+label.lb{font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px}
 .settings input{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;background:#fff}
-textarea{
-  width:100%;min-height:170px;border:1px solid var(--line);border-radius:10px;background:#fff;
-  padding:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.6;resize:vertical
-}
-.hint{font-size:12px;color:var(--muted);margin:8px 0 14px;line-height:1.5}
-.btns{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-button.big{
-  border:0;cursor:pointer;font:inherit;font-weight:700;font-size:15px;border-radius:10px;padding:12px 22px;transition:.15s
-}
-#gen{background:var(--ink);color:#fff}
-#gen:hover{background:#31465A}
-#prn{background:#fff;color:var(--ink);border:1px solid var(--line);display:none}
-#prn:hover{background:var(--paper)}
+textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;padding:12px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.6;resize:vertical}
+#data{min-height:160px}
+#topics{min-height:120px}
+.cols{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 14px;line-height:1.55}
+.hint code{background:#EEF2F5;border-radius:4px;padding:0 4px;font-size:11.5px}
+.only-topics{display:none}
+body.topics-mode .only-topics{display:block}
+body.topics-mode .cols{grid-template-columns:1fr 1.4fr}
+body:not(.topics-mode) .cols{grid-template-columns:1fr}
 .err{color:#B3382C;font-size:13px;font-weight:600;margin-bottom:10px;white-space:pre-line}
-@media(max-width:640px){.settings{grid-template-columns:1fr}}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+button.big{border:0;cursor:pointer;font:inherit;font-weight:700;font-size:15px;border-radius:10px;padding:12px 20px}
+#gen{background:var(--ink);color:#fff}
+.sec{background:#fff;color:var(--ink);border:1px solid var(--line)!important;display:none}
+@media(max-width:700px){.settings,.cols,body.topics-mode .cols{grid-template-columns:1fr}}
 
-/* ------- sheets ------- */
-.sheets{display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 8px 40px}
-.sheet{
-  background:#fff;width:210mm;min-height:295mm;padding:13mm 14mm;
-  box-shadow:0 4px 18px rgba(32,48,60,.15);display:flex;flex-direction:column;gap:5mm
-}
-.sh-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid var(--ink);padding-bottom:3mm}
-.sh-head .l .doc{font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
-.sh-head .l .nm{font-family:'Unbounded';font-weight:700;font-size:21px;margin-top:1mm}
-.sh-head .r{text-align:right;font-size:11px;color:var(--muted);line-height:1.5;padding-top:1mm}
-.sh-head .r b{color:var(--ink)}
+/* ---------- comments table ---------- */
+.results{max-width:920px;margin:0 auto;padding:8px 16px 24px;display:none}
+.results h2{font-family:'Unbounded';font-weight:700;font-size:16px;margin:10px 0 4px}
+.results .note{font-size:12px;color:var(--muted);margin-bottom:10px}
+table.ct{width:100%;border-collapse:collapse;background:#fff;font-size:13.5px}
+.ct th{background:var(--ink);color:#fff;text-align:left;padding:8px 10px;font-size:12px}
+.ct td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;line-height:1.5}
+.ct td.n{width:34px;text-align:center;color:var(--muted)}
+.ct td.gr{width:60px;text-align:center;font-weight:800}
+.ct td.cm{outline:none}
+.ct td.cm:focus{background:#FFFBEA}
 
-.sh-top{display:grid;grid-template-columns:62mm 1fr;gap:6mm;align-items:center}
-.sh-top svg{width:100%;height:auto}
-.sumbox{display:flex;flex-direction:column;gap:3mm}
-.semrow{display:flex;align-items:center;gap:4mm}
-.sembadge{
-  font-family:'Unbounded';font-weight:700;font-size:26px;color:#fff;background:var(--ink);
-  border-radius:12px;padding:3mm 5mm;min-width:20mm;text-align:center
-}
-.semrow .cap{font-size:12px;color:var(--muted);line-height:1.4}
-.semrow .cap b{color:var(--ink);font-size:13px}
-.sumtext{font-size:12px;line-height:1.55;background:var(--paper);border-radius:8px;padding:3mm 4mm}
-
-.gblock{border-left:4px solid var(--c);background:var(--cs);border-radius:8px;padding:3mm 4mm}
-.gb-head{display:flex;align-items:baseline;gap:3mm}
-.gb-head .t{font-weight:800;font-size:12.5px;color:var(--c);flex:1}
-.gb-head .sc{font-family:'Unbounded';font-weight:700;font-size:15px;color:var(--c)}
-.gb-head .lv{font-size:10px;color:var(--muted);white-space:nowrap}
-.gb-desc{font-size:11px;line-height:1.5;margin-top:1.2mm}
-.gb-next{font-size:10.5px;line-height:1.45;margin-top:1.6mm;padding-top:1.6mm;border-top:1px dashed rgba(32,48,60,.22)}
-.gb-next b{font-weight:800;color:var(--c);font-size:9.5px;letter-spacing:.03em}
-
-.sh-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid var(--line);padding-top:2.5mm;font-size:9.5px;color:var(--muted)}
-.sh-foot .sig{text-align:right}
-.sh-foot .sig .ln{display:inline-block;width:44mm;border-bottom:1px solid var(--muted);margin-left:2mm}
-.sh-foot .sig .ln.sm{width:24mm}
+/* ---------- slips (2 per A4) ---------- */
+.pages{display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 8px 40px}
+.page{background:#fff;width:210mm;min-height:297mm;box-shadow:0 4px 18px rgba(32,48,60,.15);display:flex;flex-direction:column}
+.slip{min-height:297mm;padding:13mm 14mm 10mm;display:flex;flex-direction:column;gap:4.5mm}
+.s-head .nm{font-size:21px!important}
+.lvl-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5mm}
+.lvl-strip div{border-radius:6px;padding:1.6mm 2mm;font-size:9px;line-height:1.3;color:#fff}
+.lvl-strip b{display:block;font-size:9.5px}
+.gx{border-left:4px solid var(--c);background:var(--cs);border-radius:8px;padding:3mm 4mm}
+.gx-h{display:flex;align-items:baseline;gap:3mm}
+.gx-h .t{flex:1;font-weight:800;font-size:12.5px;color:var(--c)}
+.gx-h .lv{font-size:10px;color:var(--muted)}
+.gx-h .sc{font-family:'Unbounded';font-weight:700;font-size:15px;color:var(--c)}
+.gx .d{font-size:11px;line-height:1.5;margin-top:1mm}
+.gx .nx{font-size:10.6px;line-height:1.45;margin-top:1.5mm;padding-top:1.5mm;border-top:1px dashed rgba(32,48,60,.22)}
+.gx .nx b{font-size:9.5px;font-weight:800;color:var(--c);letter-spacing:.03em}
+.tt{width:100%;border-collapse:collapse;font-size:11px}
+.tt td{padding:1.6mm 2mm;border-bottom:1px solid var(--line);vertical-align:middle}
+.tt td.k{width:6mm;color:var(--muted)}
+.tt td.b{width:34mm}
+.tt td.v{width:9mm;text-align:right;font-weight:800;font-size:12px}
+.tt td.st{width:34mm;font-size:9.5px;font-weight:700}
+.tt .tb{display:block;width:32mm}
+.tt td.st{width:40mm!important;white-space:nowrap}
+.todo{background:var(--paper);border-radius:8px;padding:3mm 4mm}
+.todo h4{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:1.5mm}
+.todo div{font-size:11px;line-height:1.55;margin-bottom:1mm}
+.todo div b{color:var(--ink)}
+.ttl{display:none}
+.ct td.g{text-align:center;width:38px;font-weight:700}
+.s-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:2mm}
+.s-head .doc{font-size:9px;font-weight:800;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.s-head .nm{font-family:'Unbounded';font-weight:700;font-size:17px;margin-top:.6mm}
+.s-head .r{text-align:right;font-size:10px;color:var(--muted);line-height:1.45}
+.s-head .r b{color:var(--ink)}
+.s-mid{display:grid;grid-template-columns:74mm 1fr;gap:5mm;align-items:center}
+.s-mid.nor{grid-template-columns:1fr}
+.s-mid svg{width:100%;height:auto}
+.s-right{display:flex;flex-direction:column;gap:2.6mm}
+.gradeRow{display:flex;align-items:center;gap:3mm}
+.badge{font-family:'Unbounded';font-weight:700;font-size:20px;color:#fff;background:var(--ink);border-radius:10px;padding:2mm 4mm;min-width:15mm;text-align:center}
+.gradeRow .cap{font-size:11px;color:var(--muted);line-height:1.35}
+.gradeRow .cap b{color:var(--ink)}
+.comment{background:var(--paper);border-left:4px solid var(--ink);border-radius:6px;padding:2.6mm 3.4mm;font-size:11.5px;line-height:1.55}
+.comment .lbl{display:block;font-size:8.5px;font-weight:800;letter-spacing:.07em;color:var(--muted);text-transform:uppercase;margin-bottom:.8mm}
+.grows{display:grid;grid-template-columns:1fr 1fr;gap:1.8mm}
+.grow{display:flex;align-items:center;gap:2mm;background:var(--cs);border-left:3px solid var(--c);border-radius:5px;padding:1.6mm 2.4mm}
+.grow .t{flex:1;font-size:9.6px;font-weight:700;color:var(--c);line-height:1.25}
+.grow .t small{display:block;font-weight:500;color:var(--muted);font-size:8.6px}
+.grow .sc{font-family:'Unbounded';font-weight:700;font-size:13px;color:var(--c)}
+.tlist{font-size:10.5px;line-height:1.55;columns:2;column-gap:6mm}
+.tlist div{break-inside:avoid}
+.tlist .mk{display:inline-block;width:4.5mm;font-weight:800}
+.tlist .pl{color:var(--g2)} .tlist .mi{color:var(--g4)}
+.tlegend{font-size:8.8px;color:var(--muted);margin-bottom:1.2mm}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:1.2mm 6mm}
+.trow{display:flex;align-items:center;gap:1.6mm;font-size:10.2px}
+.trow .mk{display:inline-block;width:3.5mm;font-weight:800;flex:none}
+.trow .tn{flex:1;line-height:1.3}
+.tb{width:20mm;height:2.6mm;background:#EEF2F5;border-radius:99px;overflow:hidden;flex:none;position:relative}
+.tbf{display:block;height:100%;background:#6FA3D6;border-radius:99px}
+.tbn{position:absolute;inset:0;font-size:7.5px;color:var(--g4);font-weight:800;text-align:center;line-height:2.6mm}
+.tv{width:6mm;text-align:right;font-weight:800;font-size:10.5px;flex:none}
+.s-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid var(--line);padding-top:2mm;font-size:9px;color:var(--muted)}
+.s-foot .ln{display:inline-block;width:24mm;border-bottom:1px solid var(--muted);margin-left:2mm}
+.s-foot .ln.lg{width:40mm}
+.s-foot b{color:var(--ink)}
 
 @media print{
   body{background:#fff}
-  .panel{display:none}
-  .sheets{padding:0;gap:0;display:block}
-  .sheet{box-shadow:none;width:auto;min-height:auto;page-break-after:always}
-  .sheet:last-child{page-break-after:auto}
+  .panel{display:none!important}
+  body.p-sheets .results{display:none!important}
+  body.p-table .pages{display:none!important}
+  body.p-table .results{display:block!important;max-width:none;padding:10mm}
+  body.p-table .results .note,body.p-table .results h2{display:none}
+  body.p-table .ttl{display:block;font-family:'Unbounded';font-size:15px;margin-bottom:4mm}
+  body.p-table .ct td,body.p-table .ct th{font-size:10.5px;padding:5px 7px}
+  body.p-table .ct tr{break-inside:avoid}
+  .pages{padding:0;gap:0;display:block}
+  .page{box-shadow:none;page-break-after:always}
+  .page:last-child{page-break-after:auto}
   @page{size:A4 portrait;margin:0}
 }
 </style>
@@ -89,226 +142,432 @@ button.big{
 <body>
 
 <div class="panel">
-  <h1>Генератор підсумків для класу</h1>
-  <p class="sub">Вставте список з таблиці — отримайте друкований аркуш на кожного учня: профіль за групами результатів, пояснення і наступні кроки.</p>
+  <h1>Коментарі та аркуші для класу</h1>
+  <p class="sub">Короткий коментар учителя (одне-два речення) для кожного учня — за рекомендованими формулюваннями, зрозуміло учням і батькам. На виході: таблиця для вчителя і розширений аркуш на кожного учня (одна сторінка A4).</p>
 
-  <div class="settings">
-    <div><label>Клас</label><input id="cls" placeholder="9-А" value=""></div>
-    <div><label>Період</label><input id="term" placeholder="ІІ семестр 2025/2026" value=""></div>
-    <div><label>Учитель (ПІБ)</label><input id="tchr" placeholder="Шевченко Т.Г." value=""></div>
-    <div><label>Посилання на критерії (в підвал аркуша)</label><input id="lnk" placeholder="oksanapas.github.io/MNP/grading.html" value=""></div>
+  <div class="mode" role="tablist">
+    <button class="on" id="m-groups" onclick="setMode('groups')">За групами результатів</button>
+    <button id="m-topics" onclick="setMode('topics')">За тематичними оцінками</button>
   </div>
 
-  <textarea id="data" placeholder="Іваненко Іван	9	10	9	9	9
-Петренко Петро	9	9	10	10	10
-Сидоренко Оля	6	3	5	4	5"></textarea>
-  <p class="hint">Формат: <b>Ім'я, ІФО1, ІФО2, ІФО3, ІФО4, Семестрова</b> — один учень на рядок. Роздільник: табуляція (просто скопіюйте стовпці з Google Таблиць), крапка з комою або кома. Семестрову можна не вказувати — порахується як середнє. Дробові оцінки (9,5) допускаються. <b>Зверніть увагу</b>: дані у безпеці, скрипт генерації працює у Вашому браузері і не передає дані</p>
+  <div class="settings">
+    <div><label class="lb">Клас</label><input id="cls" placeholder="6-А"></div>
+    <div><label class="lb">Період</label><input id="term" placeholder="І семестр 2026/2027"></div>
+    <div><label class="lb">Учитель (ПІБ)</label><input id="tchr" placeholder="Пасічник О. В."></div>
+    <div><label class="lb">Посилання на критерії</label><input id="lnk" placeholder="oksanapas.github.io/MNP/grading.html"></div>
+  </div>
+
+  <div class="cols">
+    <div class="only-topics">
+      <label class="lb">Теми семестру — по одній на рядок</label>
+      <textarea id="topics" placeholder="Інформаційні процеси та системи
+Опрацювання текстових даних
+Комп'ютерні презентації
+Алгоритми та виконавці"></textarea>
+      <p class="hint">Порядок тем має збігатися з порядком стовпців оцінок у списку учнів.</p>
+    </div>
+    <div>
+      <label class="lb">Учні</label>
+      <textarea id="data"></textarea>
+      <p class="hint" id="fmt"></p>
+    </div>
+  </div>
 
   <div class="err" id="err"></div>
   <div class="btns">
-    <button class="big" id="gen" onclick="generate()">Згенерувати аркуші</button>
-    <button class="big" id="prn" onclick="window.print()">Друк / зберегти PDF</button>
+    <button class="big" id="gen" onclick="generate()">Згенерувати</button>
+    <button class="big sec" id="cpy" onclick="copyAll(this)">Скопіювати всі коментарі</button>
+    <button class="big sec" id="prt" onclick="printAs('p-table')">PDF: таблиця для вчителя</button>
+    <button class="big sec" id="prn" onclick="printAs('p-sheets')">PDF: аркуші учнів</button>
   </div>
 </div>
 
-<div class="sheets" id="sheets"></div>
+<div class="results" id="results">
+  <div class="ttl" id="ttl"></div>
+  <h2>Коментарі учителя</h2>
+  <p class="note">Коментар можна виправити прямо в таблиці — зміни одразу потраплять на аркуші. «Скопіювати всі» дає два стовпці (учень, коментар) — для вставки в таблицю чи свідоцтво.</p>
+  <table class="ct"><thead id="thead"></thead><tbody id="tbody"></tbody></table>
+</div>
+
+<div class="pages" id="pages"></div>
 
 <script>
+/* =================== ДОВІДНИКИ =================== */
 const GROUPS=[
- {id:1,name:"Працювати з інформацією, даними, моделями",c:"var(--g1)",cs:"var(--g1s)",hex:"#3B82C4"},
- {id:2,name:"Створювати інформаційні продукти",c:"var(--g2)",cs:"var(--g2s)",hex:"#4CAF7D"},
- {id:3,name:"Працювати з цифровими інструментами",c:"var(--g3)",cs:"var(--g3s)",hex:"#DFA92E"},
- {id:4,name:"Діяти безпечно та відповідально",c:"var(--g4)",cs:"var(--g4s)",hex:"#E07A4F"}
+ {name:"Інформація, дані, моделі",full:"Працює з інформацією, даними, моделями",hex:"#3B82C4",c:"var(--g1)",cs:"var(--g1s)",
+  verb:"шукає й опрацьовує інформацію"},
+ {name:"Інформаційні продукти",full:"Створює інформаційні продукти",hex:"#4CAF7D",c:"var(--g2)",cs:"var(--g2s)",
+  verb:"створює цифрові продукти"},
+ {name:"Цифрові інструменти",full:"Працює в цифровому середовищі",hex:"#DFA92E",c:"var(--g3)",cs:"var(--g3s)",
+  verb:"працює в програмах"},
+ {name:"Безпека і відповідальність",full:"Безпечно та відповідально працює з ІТ",hex:"#E07A4F",c:"var(--g4)",cs:"var(--g4s)",
+  verb:"дотримується правил безпеки"}
 ];
-const LEVELS=["початковий","середній","достатній","високий"];
-const bandOf=s=>s<=3?0:s<=6?1:s<=9?2:3;
 
-/* Короткі описи рівнів — по 4 смуги на групу (для компактного аркуша) */
-const DESC={
-1:["Орієнтується в новій інформації з допомогою вчителя; ключові поняття ще закріплюються.",
-   "Розуміє і використовує пояснене на уроці; знаходить відповіді в матеріалі, ставить запитання.",
-   "Самостійно шукає інформацію, порівнює джерела, подає дані наочно, аргументує свою думку.",
-   "Критично оцінює інформацію: узагальнює з різних джерел, досліджує дані й моделі, обґрунтовує позицію."],
-2:["Виконує прості завдання за зразком з допомогою вчителя; у групі поки тримається осторонь.",
-   "Впорається з типовим завданням за інструкцією; у групі виконує свою частину роботи.",
-   "Береться за дослідницькі завдання, розв'язує стандартні проблеми; у команді працює активно.",
-   "Створює власні проєкти, пропонує різні способи розв'язання; вміє організувати роботу групи."],
-3:["Користується програмами за зразком і з підказками; впевненість — в окремих знайомих ситуаціях.",
-   "Виконує типові дії у знайомих програмах за інструкцією; навички потребують закріплення.",
-   "Впевнено користується цифровими інструментами у типових ситуаціях — навички стабільні.",
-   "Вільно почувається в цифровому середовищі: освоює нові програми, переносить навички на нове."],
-4:["Дотримується правил безпеки, коли нагадують; потрібен зовнішній контроль.",
-   "У знайомих ситуаціях дотримується правил безпеки самостійно.",
-   "Діє безпечно й відповідально: розуміє, навіщо правила, помічає ризики.",
-   "Свідомо діє безпечно навіть у нових ситуаціях, зменшує ризики, пояснює правила іншим."]
+/* Як учень виконує завдання — прості слова, узгоджені з дескрипторами
+   (скільки допомоги потрібно): 1–3 з допомогою вчителя; 4–5 з підказками;
+   6 з невеликою допомогою; 7–8 переважно самостійно; 9 самостійно; 10–12 упевнено */
+const MANNER={
+ 1:"З допомогою вчителя частково",2:"З допомогою вчителя частково",3:"З допомогою вчителя",
+ 4:"З підказками",5:"З підказками",6:"З невеликою допомогою",
+ 7:"Переважно самостійно",8:"Переважно самостійно",9:"Самостійно",
+ 10:"Самостійно й упевнено",11:"Упевнено",12:"Упевнено"
 };
+const mannerRow=s=>MANNER[s].toLowerCase();
+const band=s=>s<=3?0:s<=6?1:s<=9?2:3;
+const r12=v=>Math.min(12,Math.max(1,Math.round(v)));
 
-/* Поради «як рухатись далі» — по кожному балу (з дельти дескрипторів) */
+/* Наступний крок — для групи, що потребує уваги, за її рівнем (коротко, простими словами) */
+const ORIENT=[
+ ["Варто повторити основний матеріал уроків.",
+  "Варто вчитися самостійно знаходити потрібну інформацію.",
+  "Наступний крок — порівнювати джерела й робити висновки.",
+  "Наступний крок — критично оцінювати джерела."],
+ ["Варто доводити прості завдання до кінця.",
+  "Варто частіше виконувати завдання без зразка.",
+  "Наступний крок — творчі завдання.",
+  "Наступний крок — власні проєкти."],
+ ["Потребує додаткової практики в програмах.",
+  "Потребує додаткової практики, щоб працювати в програмах без підказок.",
+  "Наступний крок — освоювати нові програми.",
+  "Наступний крок — самостійно освоювати нові інструменти."],
+ ["Потребує уваги дотримання правил безпеки в інтернеті.",
+  "Варто дотримуватися правил безпеки без нагадувань.",
+  "Наступний крок — помічати онлайн-небезпеки заздалегідь.",
+  "Наступний крок — пояснювати правила безпеки іншим."]
+];
+
+/* Орієнтир, коли профіль рівний або тем «для уваги» не вказано — за загальним рівнем */
+function generalOrient(sem){
+  if(sem<4)  return "Варто надолужити матеріал семестру — допоможуть регулярна практика й консультації.";
+  if(sem<7)  return "Наступний крок — виконувати завдання без зразка.";
+  if(sem<10) return "Наступний крок — складніші, нестандартні завдання.";
+  if(sem<10.5) return "Наступний крок — творчі завдання та власні проєкти.";
+  return "Має потенціал для власних проєктів, конкурсів та олімпіад.";
+}
+
+/* ===== Для розширеного аркуша ===== */
+const LEVELS=[["Початковий","1–3","з допомогою вчителя","#A9B7C2"],["Середній","4–6","з підказками","#7FA7CF"],
+              ["Достатній","7–9","переважно самостійно","#4F8BC6"],["Високий","10–12","упевнено, творчо","#2F6FAE"]];
+const DESC={
+0:["Розуміє частину матеріалу з допомогою вчителя.","Розуміє пояснене на уроці, знаходить відповіді в матеріалі.",
+   "Шукає інформацію в джерелах, порівнює їх, подає дані наочно.","Узагальнює й критично оцінює інформацію, працює з моделями."],
+1:["Виконує прості завдання за зразком з допомогою.","Виконує типові завдання за інструкцією; у групі робить свою частину.",
+   "Береться за дослідницькі завдання; активно працює в команді.","Створює власні проєкти, пропонує різні способи розв'язання."],
+2:["Працює в програмах за зразком і з підказками.","Виконує знайомі дії в програмах за інструкцією.",
+   "Впевнено працює в програмах у типових ситуаціях.","Легко освоює нові програми."],
+3:["Дотримується правил безпеки, коли нагадують.","Дотримується правил у знайомих ситуаціях, іноді після нагадування.",
+   "Розуміє, навіщо правила, помічає ризики.","Діє безпечно в нових ситуаціях, пояснює правила іншим."]};
 const NEXT={
-1:{1:"Слухати уважно і перепитувати незрозуміле. Після уроку відповісти на одне просте запитання — і перевірити себе за джерелом.",
+0:{1:"Слухати уважно і перепитувати незрозуміле. Після уроку відповісти на одне просте запитання — і перевірити себе за джерелом.",
  2:"Переказувати почуте чи прочитане своїми словами за зразком. Позначати місця з помилками і повертатися до них із запитанням.",
  3:"Після роботи з матеріалом формулювати 2–3 головні думки. Шукати відповіді на прості запитання самостійно в тексті.",
  4:"Не лише знаходити інформацію, а й використовувати її в завданні. Ставити власне запитання: «а що, якщо…?»",
  5:"Тренувати точні уточнювальні запитання: не «я не зрозумів», а «що означає X у цьому місці?»",
  6:"Шукати потрібне самостійно в кількох джерелах. Спробувати перетворити текст у таблицю чи схему за зразком.",
  7:"Порівнювати інформацію з двох джерел: що збігається, що ні. До своєї думки додавати «тому що…» і приклад.",
- 8:"Обирати найкращий спосіб показати дані (таблиця? діаграма? модель?) і пояснювати вибір. Розвивати ідеї однокласників.",
+ 8:"Обирати найкращий спосіб показати дані (таблиця? діаграма? модель?) і пояснювати вибір.",
  9:"Робити узагальнення з кількох джерел. Наприкінці роботи аналізувати: які мої дії спрацювали, а які ні.",
- 10:"Оцінювати надійність джерел за критеріями: автор, дані, підтвердження. Формулювати і захищати власну позицію.",
+ 10:"Оцінювати надійність джерел: хто автор, звідки дані, чи є підтвердження. Формулювати і захищати власну позицію.",
  11:"Оцінювати інформацію за власними критеріями. Планувати свій навчальний поступ: що вивчити наступним і навіщо.",
  12:"Рівень освоєно! Тримати планку на складнішому матеріалі — і допомагати іншим перевіряти інформацію."},
-2:{1:"Довести до кінця одне просте завдання за зразком. Головна перемога зараз — завершена робота.",
+1:{1:"Довести до кінця одне просте завдання за зразком. Головна перемога зараз — завершена робота.",
  2:"Виконувати завдання за зразком, дедалі менше потребуючи нагадувань. Проговорити наперед послідовність кроків.",
  3:"Працювати за покроковою інструкцією самостійніше. Просити допомогу конкретно: «не розумію крок 3».",
  4:"Виконувати типове завдання, самому відповідаючи на навідні запитання. У групі взяти свою чітку частину роботи.",
- 5:"Працювати за алгоритмом без супроводу, звертаючись лише для перевірки результату. Свою частину в групі — без нагадувань.",
- 6:"Братися за завдання, де частину рішення треба знайти самому. Виконувати свою роль у групі, вчасно просити чи пропонувати допомогу.",
- 7:"Виконати міні-дослідження за узгодженим планом. Впізнавати типову проблему і застосовувати відомий спосіб.",
+ 5:"Працювати за алгоритмом без супроводу, звертаючись лише для перевірки результату.",
+ 6:"Братися за завдання, де частину рішення треба знайти самому. Вчасно просити чи пропонувати допомогу в групі.",
+ 7:"Виконати міні-дослідження за планом. Впізнавати типову проблему і застосовувати відомий спосіб.",
  8:"Самостійно помічати, у чому саме проблема. У групі діяти активно: пропонувати, а не лише виконувати.",
- 9:"Порівнювати кілька способів розв'язання і свідомо обирати. Пробувати нетипові завдання без готового шаблону.",
- 10:"Виконати творче завдання від ідеї до продукту. Запропонувати власний спосіб розв'язання. Взяти організаційну роль у групі.",
+ 9:"Порівнювати кілька способів розв'язання і свідомо обирати. Пробувати завдання без готового шаблону.",
+ 10:"Виконати творче завдання від ідеї до продукту. Запропонувати власний спосіб розв'язання.",
  11:"Розв'язати одну задачу двома способами і порівняти. Спланувати групову роботу: хто, що, до коли.",
- 12:"Рівень освоєно! Братися за нестандартні задачі, аргументуючи вибір способу. Ініціювати власні проєкти."},
-3:{1:"Повторювати прості дії у програмі за зразком — до впевненості без підказки на кожному кроці.",
+ 12:"Рівень освоєно! Братися за нестандартні задачі й ініціювати власні проєкти."},
+2:{1:"Повторювати прості дії у програмі за зразком — до впевненості без підказки на кожному кроці.",
  2:"Виконувати знайомі дії, підглядаючи у зразок дедалі рідше. Регулярність важливіша за складність.",
  3:"Проходити послідовність дій за інструкцією від початку до кінця. Загубився — крок назад, а не кидати.",
- 4:"Практикувати знайомі операції регулярно — до стабільності. Перед здачею перевіряти результат самостійно.",
+ 4:"Практикувати знайомі операції регулярно. Перед здачею перевіряти результат самостійно.",
  5:"Працювати за алгоритмом, самому контролюючи кожен крок. Помітив помилку — спершу спробувати виправити самому.",
  6:"Шукати потрібні функції самостійно: меню, довідка, пошук. «Не знаю де» — привід дослідити.",
- 7:"Закріпити навички до стабільності: у типових ситуаціях має виходити щоразу. Досліджувати можливості програм.",
- 8:"Досліджувати програму глибше за мінімум: які ще можливості в ній є? Знайомі задачі — впевнено і без підказок.",
- 9:"Для однієї задачі спробувати різні інструменти й порівняти. Проблему розв'язувати кількома способами.",
- 10:"Переносити навички на незнайомі програми: орієнтуватися за аналогією. Нове середовище — тренажер, не бар'єр.",
- 11:"Розв'язувати задачі різними інструментами і свідомо обирати оптимальний, пояснюючи вибір.",
- 12:"Рівень освоєно! Освоювати нові технології першим і допомагати іншим — навчаючи, ростеш сам."},
-4:{1:"Вивчити базові правила безпеки (паролі, незнайомці, особисті дані) і застосовувати їх у знайомих ситуаціях.",
+ 7:"Закріпити навички до стабільності: у типових ситуаціях має виходити щоразу.",
+ 8:"Досліджувати програму глибше за мінімум: які ще можливості в ній є?",
+ 9:"Для однієї задачі спробувати різні інструменти й порівняти.",
+ 10:"Переносити навички на незнайомі програми: орієнтуватися за аналогією.",
+ 11:"Розв'язувати задачі різними інструментами і свідомо обирати оптимальний.",
+ 12:"Рівень освоєно! Освоювати нові технології першим і допомагати іншим."},
+3:{1:"Вивчити базові правила безпеки (паролі, незнайомці, особисті дані) і застосовувати їх.",
  2:"Дотримуватися правил у знайомих ситуаціях без нагадування. Скласти свій список «мої правила онлайн».",
- 3:"Розширити правила на всі типові ситуації: ігри, месенджери, соцмережі. Згадувати про них до дії.",
- 4:"Дотримуватися правил без нагадувань. Звичка: перш ніж натиснути чи переслати — секунда на «чи безпечно це?»",
+ 3:"Розширити правила на всі типові ситуації: ігри, месенджери, соцмережі.",
+ 4:"Звичка: перш ніж натиснути чи переслати — секунда на «чи безпечно це?»",
  5:"Додати відповідальну взаємодію: як писати коментарі, що можна пересилати, як реагувати на образливе.",
- 6:"Розібратися, навіщо кожне правило, і вміти пояснити своїми словами. Правило, яке розумієш, не забувається.",
+ 6:"Розібратися, навіщо кожне правило, і вміти пояснити своїми словами.",
  7:"Помічати небезпеки заздалегідь: підозрілі посилання, дивні запити — бачити їх до кліку.",
  8:"Знати план дій, якщо щось сталося: зламали акаунт, витекли дані. Кому сказати, що змінити.",
  9:"Від реагування — до запобігання: розпізнавати ризиковані ситуації і не потрапляти в них.",
- 10:"Активно зменшувати ризики: налаштування приватності, двофакторний вхід, чистка старих акаунтів.",
- 11:"Пояснювати правила безпеки іншим — родині, молодшим. Хто може навчити — володіє по-справжньому.",
- 12:"Рівень освоєно! Бути прикладом цифрової культури і слідкувати за новими загрозами."}
+ 10:"Активно зменшувати ризики: налаштування приватності, двофакторний вхід.",
+ 11:"Пояснювати правила безпеки іншим — родині, молодшим.",
+ 12:"Рівень освоєно! Бути прикладом цифрової культури і стежити за новими загрозами."}};
+/* Для тем критеріїв немає — порада залежить лише від рівня оцінки за тему */
+const TOPIC_STEP=[
+ "повторити матеріал теми разом з учителем і виконати базові завдання",
+ "розв'язати ще кілька завдань з теми — спершу за зразком, потім без нього",
+ "спробувати складніші завдання з цієї теми",
+ "творче завдання чи власний міні-проєкт з теми"];
+
+/* =================== КОМЕНТАРІ =================== */
+/* Пріоритет: ГР1 і ГР2 — основа характеристики.
+   ГР3 і ГР4 згадуються лише за наявності прогалини:
+   бал на 2+ нижчий за ГР1–ГР2, або ≤ 6 при достатньому/високому рівні ГР1–ГР2.
+   Якщо низькі всі групи — характеристика зосереджується на ГР1–ГР2. */
+const GAP_DROP=2;
+/* друга частина речення, коли ГР1 і ГР2 різні: «…, цифрові продукти створює — з підказками» */
+const LOWER=["інформацію шукає й опрацьовує","цифрові продукти створює"];
+function gapsIn34(v){
+  const core=Math.min(v[0],v[1]);
+  return [2,3].filter(i=>v[i]<=core-GAP_DROP || (v[i]<=6 && core>=7))
+              .sort((a,b)=>v[a]-v[b]);
+}
+function commentGroups(st){
+  const v=st.g, a=v[0], b=v[1];
+  /* Речення 1 — вияв результатів ГР1 і ГР2 */
+  let s1;
+  if(Math.abs(a-b)<=1){
+    s1=`${MANNER[Math.floor(Math.min(a,b))]} ${GROUPS[0].verb} та ${GROUPS[1].verb}.`;
+  }else{
+    const [hi,lo]=a>b?[0,1]:[1,0];
+    s1=`${MANNER[r12(v[hi])]} ${GROUPS[hi].verb}, ${LOWER[lo]} — ${mannerRow(r12(v[lo]))}.`;
+  }
+  /* Речення 2 — орієнтир: спершу прогалина в ГР3/ГР4, далі слабша з ГР1/ГР2, інакше — загальний */
+  const gaps=gapsIn34(v);
+  let s2;
+  const lo12=a<b?0:1, split=Math.abs(a-b)>1;
+  if(gaps.length && (!split || v[gaps[0]]<v[lo12])){
+    s2=ORIENT[gaps[0]][band(r12(v[gaps[0]]))];
+  }else if(split){
+    s2=ORIENT[lo12][band(r12(v[lo12]))];
+  }else{
+    s2=generalOrient(st.sem);
+  }
+  return s1+" "+s2;
+}
+
+function tq(list){return list.map(t=>`«${t}»`).join(", ")}
+/* Тематичне оцінювання: критеріїв до окремих тем немає, тому коментар
+   спирається лише на 12-бальну шкалу рівнів (скільки допомоги потрібно)
+   і на порівняння тем між собою — сильніші й слабші теми саме для цього учня.
+   Зміст тем не тлумачиться: називається лише назва теми. */
+function commentTopics(st,topics){
+  const idx=st.t.map((v,i)=>i).filter(i=>st.t[i]!==null);
+  const miss=st.t.map((v,i)=>i).filter(i=>st.t[i]===null).map(i=>topics[i]);
+  const s=r12(st.sem);
+  const name=i=>topics[i];
+  if(!idx.length) return "Тематичних оцінок за семестр немає. Варто надолужити матеріал семестру.";
+  const vals=idx.map(i=>st.t[i]), max=Math.max(...vals), min=Math.min(...vals);
+  const even=max-min<=1;
+  /* сильні теми: найвищі, якщо помітно вищі за найслабшу (на 2+); не більше двох */
+  const best=even?[]:idx.filter(i=>st.t[i]===max).slice(0,2).map(name);
+  /* слабкі теми: найнижчі, якщо на 2+ нижчі за найкращу; не більше двох */
+  const weak=even?[]:idx.filter(i=>st.t[i]===min).slice(0,2);
+  let s1=`${MANNER[s]} виконує завдання`;
+  if(even && idx.length>1) s1+=" — рівно в усіх темах";
+  if(best.length) s1+=`; найкращий результат — ${best.length>1?"у темах":"у темі"} ${tq(best)}`;
+  s1+=".";
+  let s2;
+  if(miss.length){
+    const m=miss.length>1;
+    s2=`Варто надолужити ${m?"теми":"тему"} ${tq(miss.slice(0,2))} — ${m?"за ними немає оцінок":"за нею немає оцінки"}.`;
+  }else if(weak.length){
+    const q=tq(weak.map(name)), m=weak.length>1, lv=min;
+    if(lv<4)       s2=`Варто надолужити ${m?"теми":"тему"} ${q}.`;
+    else if(lv<7)  s2=`Варто ще попрактикуватися з ${m?"тем":"теми"} ${q}.`;
+    else if(lv<10) s2=`Варто приділити більше уваги ${m?"темам":"темі"} ${q}.`;
+    else           s2=`Є простір для зростання ${m?"в темах":"в темі"} ${q}.`;
+  }else s2=generalOrient(st.sem);
+  return s1+" "+s2;
+}
+
+/* =================== РЕЖИМ =================== */
+let mode="groups", STUDENTS=[], TOPICS=[];
+const FMT={
+ groups:`Формат: <b>Ім'я · ІФО1 · ІФО2 · ІФО3 · ІФО4 · Семестрова</b> — один учень на рядок. Копіюй стовпці прямо з Google Таблиць (табуляція) або розділяй <code>;</code>. Семестрову можна не вказувати — порахується як середнє.`,
+ topics:`Формат: <b>Ім'я · оцінки за темами (в порядку тем) · Семестрова</b> — один учень на рядок. Копіюй стовпці з таблиці (табуляція) або розділяй <code>;</code>. Семестрова — необов'язково: якщо її немає, порахується як середнє тематичних. Пропущена тема — <code>н</code> або порожня клітинка.`
 };
-
-function parseNum(x){
-  const v=parseFloat(String(x).replace(",",".").trim());
-  return isNaN(v)?null:v;
+const PH={
+ groups:"Іваненко Іван\t9\t10\t9\t9\t9\nПетренко Петро\t9\t9\t10\t10\t10\nСидоренко Оля\t6\t3\t5\t4\t5",
+ topics:"Іваненко Іван\t9\t8\t10\t7\t9\nПетренко Петро\t11\t10\t11\t12\nСидоренко Оля\t5\t3\tн\t4"
+};
+function setMode(m){
+  mode=m;
+  document.body.classList.toggle("topics-mode",m==="topics");
+  document.getElementById("m-groups").classList.toggle("on",m==="groups");
+  document.getElementById("m-topics").classList.toggle("on",m==="topics");
+  document.getElementById("fmt").innerHTML=FMT[m];
+  document.getElementById("data").placeholder=PH[m];
+  ["results"].forEach(id=>document.getElementById(id).style.display="none");
+  document.getElementById("pages").innerHTML="";
+  ["cpy","prn","prt"].forEach(id=>document.getElementById(id).style.display="none");
+  document.getElementById("err").textContent="";
 }
 
-function parse(){
-  const lines=document.getElementById("data").value.split("\n").map(l=>l.trim()).filter(Boolean);
-  const out=[],errs=[];
+/* =================== РОЗБІР ДАНИХ =================== */
+const num=x=>{const v=parseFloat(String(x).replace(",",".").trim());return isNaN(v)?null:v};
+
+function parseGroups(lines,errs){
+  const out=[];
   lines.forEach((ln,i)=>{
-    const parts=ln.split(/\t|;|,(?=\s*\d)/).map(p=>p.trim()).filter(p=>p!=="");
-    if(parts.length<5){errs.push(`Рядок ${i+1}: замало даних (треба ім'я + 4 оцінки)`);return}
-    const name=parts[0];
-    const g=[1,2,3,4].map(k=>parseNum(parts[k]));
-    if(g.some(v=>v===null||v<1||v>12)){errs.push(`Рядок ${i+1} (${name}): оцінки мають бути числами від 1 до 12`);return}
-    let sem=parts[5]!==undefined?parseNum(parts[5]):null;
+    const p=ln.split(/\t|;|,(?=\s*\d)/).map(x=>x.trim()).filter(x=>x!=="");
+    if(p.length<5){errs.push(`Рядок ${i+1}: треба ім'я + 4 оцінки за групами`);return}
+    const g=[1,2,3,4].map(k=>num(p[k]));
+    if(g.some(v=>v===null||v<1||v>12)){errs.push(`Рядок ${i+1} (${p[0]}): оцінки — числа від 1 до 12`);return}
+    let sem=p[5]!==undefined?num(p[5]):null;
     if(sem===null)sem=Math.round(g.reduce((a,b)=>a+b,0)/4*10)/10;
-    out.push({name,g,sem});
+    out.push({name:p[0],g,sem});
   });
-  return {out,errs};
+  return out;
 }
 
-function radar(vals){
-  const cx=130,cy=105,R=72;
-  const pt=(i,r)=>{const a=-Math.PI/2+i*Math.PI/2;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]};
-  let s=`<svg viewBox="-38 0 336 214" xmlns="http://www.w3.org/2000/svg">`;
-  [3,6,9,12].forEach(v=>{
-    s+=`<polygon points="${[0,1,2,3].map(i=>pt(i,R*v/12).join(",")).join(" ")}" fill="none" stroke="#E3E9ED" stroke-width="1"/>`;
+
+function parseTopicsMode(lines,errs){
+  const out=[], N=TOPICS.length;
+  if(!N){errs.push("Спершу впиши перелік тем семестру");return out}
+  lines.forEach((ln,i)=>{
+    const sep=/\t/.test(ln)?/\t/:/;/.test(ln)?/;/:/\s+(?=[\dнН-]|$)/;
+    let p=ln.split(sep).map(x=>x.trim());
+    while(p.length>1&&p[p.length-1]==="")p.pop();
+    const name=p[0]; const rest=p.slice(1);
+    if(!name){return}
+    if(rest.length!==N && rest.length!==N+1){
+      errs.push(`Рядок ${i+1} (${name}): очікується оцінок за темами — ${N} (+ семестрова за бажанням), а знайдено ${rest.length}`);return}
+    const t=rest.slice(0,N).map(x=>{const v=num(x);return v===null?null:v});
+    if(t.some(v=>v!==null&&(v<1||v>12))){errs.push(`Рядок ${i+1} (${name}): оцінки — від 1 до 12`);return}
+    const got=t.filter(v=>v!==null);
+    let sem=rest.length===N+1?num(rest[N]):null;
+    if(sem===null){
+      if(!got.length){errs.push(`Рядок ${i+1} (${name}): немає жодної оцінки`);return}
+      sem=Math.round(got.reduce((a,b)=>a+b,0)/got.length*10)/10;
+    }
+    out.push({name,t,sem});
   });
+  return out;
+}
+
+/* =================== РАДАР =================== */
+const fmtN=v=>String(Math.round(v*10)/10).replace(".",",");
+function radar(vals){
+  const cx=130,cy=105,R=70;
+  const pt=(i,r)=>{const a=-Math.PI/2+i*Math.PI/2;return[cx+r*Math.cos(a),cy+r*Math.sin(a)]};
+  let s=`<svg viewBox="-40 0 340 214" xmlns="http://www.w3.org/2000/svg">`;
+  [3,6,9,12].forEach(v=>{s+=`<polygon points="${[0,1,2,3].map(i=>pt(i,R*v/12).join(",")).join(" ")}" fill="none" stroke="#E3E9ED"/>`});
   for(let i=0;i<4;i++){const[x,y]=pt(i,R);s+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#E3E9ED"/>`}
   const vp=vals.map((v,i)=>pt(i,R*v/12));
   s+=`<polygon points="${vp.map(p=>p.join(",")).join(" ")}" fill="#3B82C41F" stroke="#3B82C4" stroke-width="2" stroke-linejoin="round"/>`;
   vp.forEach((p,i)=>{s+=`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${GROUPS[i].hex}" stroke="#fff" stroke-width="1.5"/>`});
-  const L=[
-    ["Інформація, дані, моделі",cx,16,"middle",1],
-    ["Інформаційні",cx+R+7,cy-2,"start",2],["продукти",cx+R+7,cy+9,"start",2],
-    ["Цифрові інструменти",cx,cy+R+16,"middle",3],
-    ["Безпека і",cx-R-7,cy-2,"end",4],["відповідальність",cx-R-7,cy+9,"end",4]
-  ];
-  L.forEach(l=>{s+=`<text x="${l[1]}" y="${l[2]}" text-anchor="${l[3]}" font-size="9.5" font-weight="700" fill="${GROUPS[l[4]-1].hex}" font-family="Inter,sans-serif">${l[0]}</text>`});
-  vals.forEach((v,i)=>{
-    const[x,y]=pt(i,R*v/12);
-    const off=[[11,-5],[-9,13],[-11,13],[9,-6]][i];
-    s+=`<text x="${x+off[0]}" y="${y+off[1]}" text-anchor="middle" font-size="11" font-weight="800" fill="${GROUPS[i].hex}" font-family="Inter,sans-serif">${fmtN(v)}</text>`;
-  });
+  const L=[["Інформація, дані, моделі",cx,16,"middle",0],
+    ["Інформаційні",cx+R+7,cy-2,"start",1],["продукти",cx+R+7,cy+9,"start",1],
+    ["Цифрові інструменти",cx,cy+R+17,"middle",2],
+    ["Безпека і",cx-R-7,cy-2,"end",3],["відповідальність",cx-R-7,cy+9,"end",3]];
+  L.forEach(l=>{s+=`<text x="${l[1]}" y="${l[2]}" text-anchor="${l[3]}" font-size="10" font-weight="700" fill="${GROUPS[l[4]].hex}" font-family="Inter,sans-serif">${l[0]}</text>`});
+  vals.forEach((v,i)=>{const[x,y]=pt(i,R*v/12);const o=[[11,-5],[-9,13],[-11,13],[9,-6]][i];
+    s+=`<text x="${x+o[0]}" y="${y+o[1]}" text-anchor="middle" font-size="11" font-weight="800" fill="${GROUPS[i].hex}" font-family="Inter,sans-serif">${fmtN(v)}</text>`});
   return s+"</svg>";
 }
 
-const fmtN=v=>String(Math.round(v*10)/10).replace(".",",");
+/* =================== АРКУШ =================== */
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 
-function summary(st){
-  const v=st.g,max=Math.max(...v),min=Math.min(...v);
-  const maxN=GROUPS.filter((g,i)=>v[i]===max).map(g=>g.name.toLowerCase());
-  const minN=GROUPS.filter((g,i)=>v[i]===min).map(g=>g.name.toLowerCase());
-  if(st.sem<4){
-    return `Семестрова поки невисока — але це точка старту, а не стеля: базовий матеріал реально надолужити. `+
-      (max-min>1?`Опора вже є — ${maxN.join(" та ")}: звідси найлегше починати. `:"")+
-      `Головне зараз — рухатися малими кроками: одне невелике завершене завдання за раз (у кожному блоці нижче є конкретний перший крок) і не зволікати зі зверненням по допомогу — це прискорює шлях.`;
+function levelStrip(){
+  return `<div class="lvl-strip">${LEVELS.map(l=>`<div style="background:${l[3]}"><b>${l[0]} · ${l[1]}</b>${l[2]}</div>`).join("")}</div>`;
+}
+function slipHTML(st,i,meta){
+  const head=`<div class="s-head">
+    <div><div class="doc">Інформатика · ${mode==="groups"?"групи результатів навчання":"тематичне оцінювання"}</div><div class="nm">${esc(st.name)}</div></div>
+    <div class="r">${meta.cls?`<b>${esc(meta.cls)}</b><br>`:""}${meta.term?esc(meta.term):""}</div></div>`;
+  const grade=`<div class="gradeRow"><div class="badge">${fmtN(st.sem)}</div>
+    <div class="cap"><b>Семестрова оцінка</b><br>${mode==="groups"?"складається з чотирьох груп результатів":"за результатами тематичного оцінювання"}</div></div>`;
+  const comment=`<div class="comment"><span class="lbl">Коментар учителя</span><span id="sc-${i}">${esc(st.comment)}</span></div>`;
+  let body;
+  if(mode==="groups"){
+    const blocks=GROUPS.map((g,k)=>{const sc=r12(st.g[k]),b=band(sc);
+      return `<div class="gx" style="--c:${g.c};--cs:${g.cs}">
+        <div class="gx-h"><span class="t">${g.full}</span><span class="lv">${LEVELS[b][0].toLowerCase()} рівень</span><span class="sc">${fmtN(st.g[k])}</span></div>
+        <div class="d">${DESC[k][b]}</div>
+        <div class="nx"><b>${sc===12?"КУДИ ДАЛІ":"ЯК РУХАТИСЬ ДАЛІ"}:</b> ${NEXT[k][sc]}</div></div>`}).join("");
+    body=`<div class="s-mid">${radar(st.g)}<div class="s-right">${grade}${comment}</div></div>${levelStrip()}${blocks}`;
+  }else{
+    const vals=st.t.filter(v=>v!==null), mx=Math.max(...vals), mn=Math.min(...vals), even=mx-mn<=1;
+    const rows=TOPICS.map((t,k)=>{const v=st.t[k];
+      let stt="",col="var(--muted)";
+      if(v===null){stt="немає оцінки";col="var(--g4)"}
+      else if(!even&&v===mx){stt="✓ найкращий результат";col="var(--g2)"}
+      else if(!even&&v===mn){stt="→ потребує уваги";col="var(--g4)"}
+      const bar=v===null?`<span class="tb"><span class="tbn">н</span></span>`:`<span class="tb"><span class="tbf" style="width:${v/12*100}%"></span></span>`;
+      return `<tr><td class="k">${k+1}.</td><td>${esc(t)}</td><td class="b">${bar}</td><td class="v">${v===null?"н":fmtN(v)}</td><td class="st" style="color:${col}">${stt}</td></tr>`}).join("");
+    const focus=TOPICS.map((t,k)=>k).filter(k=>st.t[k]===null||(!even&&st.t[k]===mn)).slice(0,3);
+    const todo=focus.map(k=>{const v=st.t[k];
+      return `<div><b>«${esc(TOPICS[k])}»</b> — ${v===null?"домовитися з учителем, як надолужити тему й отримати оцінку":TOPIC_STEP[band(r12(v))]}.</div>`}).join("");
+    body=`<div class="s-mid nor"><div class="s-right">${grade}${comment}</div></div>${levelStrip()}
+      <table class="tt">${rows}</table>
+      <div class="todo"><h4>Що робити далі</h4>${todo}<div>${generalOrient(st.sem)}</div></div>`;
   }
-  if(st.sem>=10.5){
-    return `Результат високого рівня — шкільна програма тут уже не межа, а трамплін: власні проєкти, конкурси та олімпіади, менторство для однокласників. `+
-      (max-min>1?`Особливо сильна сторона — ${maxN.join(" та ")}: саме тут найбільший потенціал для розвитку за межами програми.`:`Усі чотири напрями однаково сильні — можна вільно обирати, куди інвестувати цей потенціал.`);
-  }
-  if(max-min<=1)return "Профіль рівний: усі чотири напрями розвинені збалансовано — можна обирати, що цікавіше поглиблювати.";
-  return `Найсильніша сторона — ${maxN.join(" та ")}. Точка зростання — ${minN.join(" та ")}: невеликі зусилля тут дадуть найпомітніший результат.`;
+  const foot=`<div class="s-foot"><div>${meta.lnk?`Критерії оцінювання: ${esc(meta.lnk)}`:""}</div>
+    <div>${meta.tchr?`Учитель: <b>${esc(meta.tchr)}</b>&nbsp;&nbsp;`:`Учитель <span class="ln lg"></span>&nbsp;&nbsp;`}Підпис <span class="ln"></span></div></div>`;
+  return `<section class="slip">${head}${body}${foot}</section>`;
 }
 
+/* =================== ГЕНЕРАЦІЯ =================== */
 function generate(){
-  const {out,errs}=parse();
+  const errs=[];
+  const lines=document.getElementById("data").value.split("\n").map(l=>l.trim()).filter(Boolean);
+  if(mode==="topics"){
+    TOPICS=document.getElementById("topics").value.split("\n").map(t=>t.trim().replace(/^\d+[.)]\s*/,"")).filter(Boolean);
+    STUDENTS=parseTopicsMode(lines,errs);
+    STUDENTS.forEach(st=>st.comment=commentTopics(st,TOPICS));
+  }else{
+    STUDENTS=parseGroups(lines,errs);
+    STUDENTS.forEach(st=>st.comment=commentGroups(st));
+  }
   document.getElementById("err").textContent=errs.join("\n");
-  const cls=document.getElementById("cls").value.trim();
-  const term=document.getElementById("term").value.trim();
-  const tchr=document.getElementById("tchr").value.trim();
-  const lnk=document.getElementById("lnk").value.trim();
-  const cont=document.getElementById("sheets");
-  cont.innerHTML="";
-  if(!out.length){document.getElementById("prn").style.display="none";return}
+  const has=STUDENTS.length>0;
+  document.getElementById("results").style.display=has?"block":"none";
+  ["cpy","prn","prt"].forEach(id=>document.getElementById(id).style.display=has?"inline-block":"none");
+  if(!has){document.getElementById("pages").innerHTML="";return}
 
-  out.forEach(st=>{
-    const sec=document.createElement("section");
-    sec.className="sheet";
-    const blocks=GROUPS.map((g,i)=>{
-      const s=st.g[i],b=bandOf(s),isInt=Number.isInteger(s);
-      const adv=isInt?NEXT[g.id][s]:NEXT[g.id][Math.round(s)];
-      return `<div class="gblock" style="--c:${g.c};--cs:${g.cs}">
-        <div class="gb-head"><span class="t">${g.name}</span><span class="lv">${LEVELS[b]} рівень</span><span class="sc">${fmtN(s)}</span></div>
-        <div class="gb-desc">${DESC[g.id][b]}</div>
-        <div class="gb-next"><b>ЯК РУХАТИСЬ ДАЛІ:</b> ${adv}</div>
-      </div>`;
-    }).join("");
-    sec.innerHTML=`
-      <div class="sh-head">
-        <div class="l"><div class="doc">Профіль навчальних досягнень · Інформатика</div><div class="nm">${st.name}</div></div>
-        <div class="r">${cls?`<b>${cls}</b><br>`:""}${term?term+"<br>":""}Групи результатів ІФО1–ІФО4 (НУШ)</div>
-      </div>
-      <div class="sh-top">
-        ${radar(st.g)}
-        <div class="sumbox">
-          <div class="semrow">
-            <div class="sembadge">${fmtN(st.sem)}</div>
-            <div class="cap"><b>Семестрова оцінка</b><br>складається з чотирьох груп результатів — профіль ліворуч показує внесок кожної</div>
-          </div>
-          <div class="sumtext">${summary(st)}</div>
-        </div>
-      </div>
-      ${blocks}
-      <div class="sh-foot">
-        <div>${lnk?`Докладні критерії оцінювання: ${lnk}`:""}</div>
-        <div class="sig">${tchr?`Учитель: <b>${tchr}</b>&nbsp;&nbsp;`:"Учитель <span class=\"ln\"></span>&nbsp;&nbsp;"}Підпис <span class="ln sm"></span></div>
-      </div>`;
-    cont.appendChild(sec);
-  });
-  document.getElementById("prn").style.display="inline-block";
-  cont.scrollIntoView({behavior:"smooth"});
+  const cols=mode==="groups"?["ГР1","ГР2","ГР3","ГР4"]:TOPICS.map((t,k)=>`Т${k+1}`);
+  document.getElementById("thead").innerHTML=`<tr><th>№</th><th>Учень</th>${cols.map(c=>`<th style="text-align:center">${c}</th>`).join("")}<th style="text-align:center">Сем.</th><th>Коментар учителя</th></tr>`;
+  document.getElementById("tbody").innerHTML=STUDENTS.map((st,i)=>{
+    const arr=mode==="groups"?st.g:st.t;
+    return `<tr><td class="n">${i+1}</td><td>${esc(st.name)}</td>${arr.map(v=>`<td class="g">${v===null?"н":fmtN(v)}</td>`).join("")}<td class="gr">${fmtN(st.sem)}</td>
+     <td class="cm" contenteditable="true" data-i="${i}">${esc(st.comment)}</td></tr>`}).join("");
+  const metaT=[val("cls"),val("term"),val("tchr")].filter(Boolean).join(" · ");
+  document.getElementById("ttl").innerHTML=`Інформатика — ${mode==="groups"?"групи результатів":"тематичне оцінювання"}${metaT?" · "+esc(metaT):""}`
+    +(mode==="topics"?`<div style="font-family:Inter;font-size:10px;font-weight:500;margin-top:2mm">${TOPICS.map((t,k)=>`Т${k+1} — ${esc(t)}`).join("; ")}</div>`:"");
+  document.querySelectorAll(".ct td.cm").forEach(td=>td.addEventListener("input",()=>{
+    const i=+td.dataset.i; STUDENTS[i].comment=td.textContent.trim();
+    const el=document.getElementById("sc-"+i); if(el)el.textContent=STUDENTS[i].comment;
+  }));
+
+  const meta={cls:val("cls"),term:val("term"),tchr:val("tchr"),lnk:val("lnk")};
+  let html="";
+  STUDENTS.forEach((st,i)=>{html+=`<div class="page">${slipHTML(st,i,meta)}</div>`});
+  document.getElementById("pages").innerHTML=html;
+  document.getElementById("results").scrollIntoView({behavior:"smooth"});
 }
+const val=id=>document.getElementById(id).value.trim();
+function printAs(cls){
+  document.body.classList.remove("p-table","p-sheets");
+  document.body.classList.add(cls);
+  window.print();
+}
+
+async function copyAll(btn){
+  const txt=STUDENTS.map(st=>`${st.name}\t${st.comment}`).join("\n");
+  try{await navigator.clipboard.writeText(txt)}catch(e){
+    const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();
+  }
+  const o=btn.textContent;btn.textContent="Скопійовано ✓";setTimeout(()=>btn.textContent=o,1800);
+}
+
+setMode("groups");
 </script>
 </body>
 </html>
