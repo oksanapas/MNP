@@ -501,6 +501,26 @@ header{box-shadow:0 2px 8px rgba(16,34,60,.12)}
 h3 .recbtn{width:28px;height:28px;margin-left:6px}
 .srcpair{display:inline-flex;gap:6px;align-items:stretch}
 .srcpair .recbtn{height:auto;width:42px}
+
+/* programme details dialog */
+.metaf .mrow{margin-bottom:4px;display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:8px;border:1px solid transparent}
+.metaf .mrow>span{font-weight:600;font-size:13.5px}
+.metaf .mrow i{font-weight:400;font-style:normal}
+.metaf .mrow input:not([type]),.metaf .mrow input[id],.metaf input[data-mi]{padding:7px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;background:var(--panel);color:var(--ink)}
+.metaf .mrow.miss{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
+.gboxes{display:flex;gap:6px;flex-wrap:wrap}
+.gbx{position:relative}.gbx input{position:absolute;opacity:0}
+.gbx span{display:inline-grid;place-items:center;width:36px;height:32px;border:1px solid var(--line);border-radius:6px;background:var(--panel);cursor:pointer;font-weight:600}
+.gbx input:checked+span{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}
+.gbx input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.mstat{display:flex;flex-direction:column;gap:4px}
+.mcl{border:1px solid var(--line);border-radius:8px;padding:8px 12px 10px;margin:0 0 8px;background:var(--panel)}
+.mclh{display:flex;align-items:center;gap:8px;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid var(--line);cursor:pointer}
+.mprof{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px 18px;font-size:13px}
+.mprof label{display:grid;grid-template-columns:auto 42px 1fr;column-gap:6px;align-items:start;cursor:pointer;line-height:1.35}
+.mprof input{margin:2px 0 0}
+.mprof b{color:var(--accent)}
+.metaprev{margin:0 0 14px;font-size:13.5px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -514,6 +534,7 @@ h3 .recbtn{width:28px;height:28px;margin-left:6px}
       <span class="saved" id="saved"></span>
       <details class="menu" id="mProj"><summary class="btn">Проєкт ▾</summary>
         <div class="pop">
+          <button data-act="meta">Реквізити програми (крок 4)</button>
           <button data-act="savejson">Зберегти файл проєкту (.json)</button>
           <button data-act="openjson">Відкрити файл проєкту…</button>
           <button data-act="docximp">Імпортувати програму з Word (.docx)…</button>
@@ -897,7 +918,8 @@ function stepProgress(){
   out[3]={d:f3, t:t3.length, tip:`Тем із запланованим оцінюванням: ${f3} з ${t3.length}`};
   const F=S.frame||{}; const keys=["aim","tasks","values","structure","org","strategy","methods","assessNote","resources","sources"];
   const f4=keys.filter(k=>(F[k]||"").trim()).length + (Object.values(F.comp||{}).some(x=>(x.u||"").trim()||(x.s||"").trim())?1:0);
-  out[4]={d:f4, t:keys.length+1, tip:`Заповнено розділів вступної і прикінцевої частин: ${f4} з ${keys.length+1}`};
+  const f4m=f4+(metaFilled()?1:0);
+  out[4]={d:f4m, t:keys.length+2, tip:`Заповнено розділів вступної і прикінцевої частин (разом із реквізитами): ${f4m} з ${keys.length+2}`};
   return out; }
 function updateSteps(){ let P; try{ P=stepProgress(); }catch(e){ return; }
   document.querySelectorAll(".steps button[data-step]").forEach(b=>{ const k=+b.dataset.step, x=P[k]; let sp=b.querySelector(".sp"); const n=b.querySelector(".n");
@@ -1265,7 +1287,7 @@ const uxSetList = k => k==="P" ? S.outcomes.map(o=>[o.c,o.t]) : k.startsWith("I:
 function uxGuessSet(text){
   const codes=S.outcomes.map(o=>o.c); if(codes.length){ const p=parseCode(codes[0]); const cy=p.cyc===12?(p.lvl==="П"?"12п":"12о"):String(p.cyc); const k=p.subj==="ІФО"?"I:"+cy:"A:"+cy+" "+p.subj; if(uxSetList(k).length) return k; }
   // no indices in the programme: the classes from its title, the field — where the wording fits best
-  const nums=((S.title||"").match(/\d{1,2}/g)||[]).map(Number).filter(n=>n>=1&&n<=12); const mx=nums.length?Math.max(...nums):9;
+  const nums=(S.meta?.grades?.length ? S.meta.grades : ((S.title||"").match(/\d{1,2}/g)||[]).map(Number)).filter(n=>n>=1&&n<=12); const mx=nums.length?Math.max(...nums):9;
   const cy = mx<=2?"2":mx<=4?"4":mx<=6?"6":mx<=9?"9":"12о";
   const key = f => f==="ІФО" ? "I:"+cy : "A:"+cy+" "+f;
   const fs=(Array.isArray(S.frame?.fields)?S.frame.fields:[]).concat(UX_FIELD_WORDS.filter(([re])=>re.test(S.title||"")).map(x=>x[1]));
@@ -1313,7 +1335,7 @@ function stdGuess(tid, text){ let pool=stdSetsFor(S.outcomes.map(o=>o.c));
   const FS=Array.isArray(S.frame?.fields)&&S.frame.fields.length ? new Set(S.frame.fields) : null;
   if(FS) pool=pool.filter(([c])=>FS.has(FIELD_OF(parseCode(c)?.subj)));
   if(!pool.length){ pool=[...STD_ALL().entries()]; if(FS) pool=pool.filter(([c])=>FS.has(FIELD_OF(parseCode(c)?.subj)));
-    const nums=((S.title||"").match(/\d{1,2}/g)||[]).map(Number).filter(n=>n>=1&&n<=12); if(nums.length){ const mx=Math.max(...nums), cy=mx<=2?2:mx<=4?4:mx<=6?6:mx<=9?9:12; const P2=pool.filter(([c])=>parseCode(c)?.cyc===cy); if(P2.length) pool=P2; } }
+    const nums=(S.meta?.grades?.length ? S.meta.grades : ((S.title||"").match(/\d{1,2}/g)||[]).map(Number)).filter(n=>n>=1&&n<=12); if(nums.length){ const mx=Math.max(...nums), cy=mx<=2?2:mx<=4?4:mx<=6?6:mx<=9?9:12; const P2=pool.filter(([c])=>parseCode(c)?.cyc===cy); if(P2.length) pool=P2; } }
   const bg=bigrams(text), have=new Set(topicOutcomes(tid).map(o=>o.c));
   return pool.filter(([c])=>!have.has(c)).map(([c,t])=>({c,t,s:dice(bg,bigrams(t))})).filter(x=>x.s>=0.42).sort((a,b)=>b.s-a.s).slice(0,3); }
 function addStdOutcome(tid, rid, code, after){
@@ -2165,6 +2187,29 @@ function stdInsert(kind){ const lv=frLv(), T=STD_TXT[lv]; if(!T) return [];
   if(kind==="values"){ return T.values.slice(); }
   return []; }
 const compRows = () => KEY_COMP.map((k,i)=>({k, u:((S.frame.comp||{})[i]||{}).u||"", s:((S.frame.comp||{})[i]||{}).s||""}));
+/* programme details inline on step 4 (top of the introductory part) */
+const metaFilled = () => { const M=meta(); const base=[(S.title||"").trim() && S.title!=="Нова модельна навчальна програма", (M.author||"").trim(), M.grades.length, (M.hours||"").trim()]; if(metaSenior(M)) base.push(M.status.length); return base.every(Boolean); };
+function metaFormHTML(fs){
+  const M=meta(); const g=metaGuess(); if(!M.grades.length && g.grades) { M.grades=g.grades; }
+  const sen=metaSenior(M); const miss=v=>v?"":" miss";
+  const clusters = META_CLUSTERS.map(([cn,L],ci)=>{ const n=L.filter(([k])=>M.profiles.includes(k)).length;
+    return `<div class="mcl"><label class="mclh"><input type="checkbox" data-mcl="${ci}" ${n===L.length?"checked":""} ${n&&n<L.length?'data-ind="1"':""}><b>${esc(cn)}</b><span class="tiny muted">позначити весь кластер</span></label>
+      <div class="mprof">${L.map(([k,t])=>`<label title="Профіль із поглибленим вивченням ${esc(t)}"><input type="checkbox" data-mp="${k}" ${M.profiles.includes(k)?"checked":""}><b>${k}</b><span>${esc(t)}</span></label>`).join("")}</div></div>`; }).join("");
+  return `<div class="frf metaf" id="metaForm"><h3 style="margin:0 0 6px">Реквізити програми</h3><div class="tiny muted" style="margin-bottom:6px">Незаповнені поля підсвічено. Реквізити стоять у документі під назвою програми.</div>
+    <label class="mrow${miss((S.title||"").trim() && S.title!=="Нова модельна навчальна програма")}"><span>Назва модельної навчальної програми</span><input data-mi="title" value="${esc(S.title||"")}" placeholder="Наприклад: «Інформатика. 5–6 класи»"></label>
+    <div class="mrow${miss(fs.size)}"><span>Освітня галузь (галузі), реалізацію якої забезпечує предмет / курс <i class="tiny muted">${S.outcomes.length?"визначено за орієнтирами; для інтегрованого курсу — кілька":"для інтегрованого курсу — кілька"}</i></span>
+      <div class="frfields">${ALL_FIELDS().map(([c,n])=>`<label><input type="checkbox" data-frfield="${c}" ${fs.has(c)?"checked":""}> ${esc(n)}</label>`).join("")}</div></div>
+    <label class="mrow${miss((M.author||"").trim())}"><span>Автор(и)</span><input data-mi="author" value="${esc(M.author||"")}" placeholder="Прізвище І. Б., Прізвище І. Б."></label>
+    <div class="mrow${miss(M.grades.length)}"><span>Клас(и)</span><div class="gboxes">${[...Array(12)].map((_,i)=>`<label class="gbx"><input type="checkbox" data-mg="${i+1}" ${M.grades.includes(i+1)?"checked":""}><span>${i+1}</span></label>`).join("")}</div></div>
+    <label class="mrow${miss((M.hours||"").trim())}"><span>Тривалість (обсяг) курсу</span><input data-mi="hours" value="${esc(M.hours||"")}" placeholder="Наприклад: 70 годин (2 години на тиждень)"></label>
+    ${sen?`<div class="mrow${miss(M.status.length)}"><span>Статус <i class="tiny muted">можна позначити кілька</i></span><div class="mstat">${META_STATUS.map(t=>`<label><input type="checkbox" data-ms="${esc(t)}" ${M.status.includes(t)?"checked":""}> ${esc(t)}</label>`).join("")}</div></div>
+    <div class="mrow"><span>Профіль(і) — із поглибленим вивченням освітніх компонентів <i class="tiny muted">необовʼязково; можна обрати кілька</i></span><div>${clusters}
+      <div class="mcl"><label class="mclh" style="border:0;margin:0;padding:0"><input type="checkbox" data-mpo="1" ${M.profOther!==undefined?"checked":""}><b>Інше</b></label>
+        ${M.profOther!==undefined?`<input data-mi="profOther" value="${esc(M.profOther||"")}" placeholder="Вкажіть профіль(і)" style="margin-top:6px;width:100%">`:""}</div></div></div>`
+    :`<p class="tiny muted" style="margin:4px 10px">Статус і профілі задаються для 10–12 класів — позначте ці класи, щоб їх заповнити.</p>`}</div>`;
+}
+function metaRerender(){ const el=$("#metaForm"); if(!el) return; el.outerHTML=metaFormHTML(new Set(frFields())); document.querySelectorAll("#metaForm [data-ind]").forEach(x=>x.indeterminate=true); if(METAD) $("#metaForm h3")?.remove(); }
+function goMeta(){ S.ui.step=4; save(); render(); window.scrollTo(0,0); const el=$("#metaForm"); if(el){ el.scrollIntoView({block:"start"}); window.scrollBy(0,-120); const f=el.querySelector(".mrow.miss input"); if(f) f.focus({preventScroll:true}); } }
 function renderFrame(){
   const F=S.frame=S.frame||{}; const fs=new Set(frFields());
   const ta=(key,label,hint,kind)=>`<div class="frf"><label for="fr_${key}"><b>${esc(label)}</b></label><div class="tiny muted">${esc(hint)}</div>
@@ -2180,8 +2225,8 @@ function renderFrame(){
     </tbody></table></div>`;
   const hasAssess = S.modules.some(m=>m.topics.some(t=>assessText(t.id)));
   $("#main").innerHTML = `<section class="panel frpanel"><h2>І. Вступна частина. Пояснювальна записка</h2>
-      <div class="frf"><label class="tiny" style="display:block;margin-bottom:8px"><b>Рівень освіти</b> (для текстів зі стандарту): <select id="frKpLv" aria-label="Рівень освіти">${KN_LEVELS.map(([k,n])=>`<option value="${k}" ${k===kpLv?"selected":""}>${n}</option>`).join("")}</select></label><b>Освітня галузь (галузі), реалізацію якої забезпечує предмет / курс</b>
-        <div class="frfields">${ALL_FIELDS().map(([c,n])=>`<label><input type="checkbox" data-frfield="${c}" ${fs.has(c)?"checked":""}> ${esc(n)}</label>`).join("")}</div></div>
+      ${metaFormHTML(fs)}
+      <div class="frf"><label class="tiny" style="display:block;margin-bottom:8px"><b>Рівень освіти</b> (для текстів зі стандарту): <select id="frKpLv" aria-label="Рівень освіти">${KN_LEVELS.map(([k,n])=>`<option value="${k}" ${k===kpLv?"selected":""}>${n}</option>`).join("")}</select></label></div>
       ${FR_INTRO.map(x=>x[0]==="comp"?comp:ta(...x)).join("")}
     </section>
     <section class="panel frpanel"><h2>ІІ. Основна частина</h2><p class="muted" style="margin:0">Таблиці за модулями й темами з кроків 1–2.</p></section>
@@ -2190,6 +2235,7 @@ function renderFrame(){
     </section>`;
   const fit=()=>document.querySelectorAll(".frta").forEach(autosize);
   fit(); requestAnimationFrame(fit); setTimeout(fit,120);   // again once the layout (scrollbar, fonts) has settled
+  document.querySelectorAll("#metaForm [data-ind]").forEach(x=>x.indeterminate=true);
 }
 window.addEventListener("resize", ()=>{ clearTimeout(window._fitT); window._fitT=setTimeout(()=>document.querySelectorAll(".frta, .prog textarea").forEach(autosize),100); });
 /* blocks of the introductory / final parts for the preview and Word */
@@ -2209,11 +2255,56 @@ function blockHTML(b){
   if(b.kind==="num") return h+`<ol>${b.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ol>`;
   return h+b.lines.map(l=>`<p>${esc(l)}</p>`).join("");
 }
+/* ---------- programme details (реквізити): title, field, author, grades, volume, status, profiles ---------- */
+const META_STATUS = ["Обовʼязковий профільний освітній компонент","Вибірковий профільний освітній компонент","Обовʼязковий непрофільний освітній компонент","Вибірковий непрофільний освітній компонент"];
+const META_CLUSTERS = [
+  ["Мовно-літературний кластер", [["УМЛ","української мови та літератури"],["УІМЛ","української та іноземної мов і літератур"],["ДІМ","двох іноземних мов"],["ІМ","іноземної мови"]]],
+  ["STEM-кластер", [["ХБ","хімії та біології"],["ХТ","хімії та технологій"],["БТ","біології та технологій"],["ФМ","фізики та математики"],["ФБ","фізики та біології"],["ФІН","фізики, інформатики"],["ФТ","фізики, технологій"],["ГІН","географії та інформатики"],["МК","математики"],["МІН","математики та інформатики"],["ФХ","фізики та хімії"],["БІН","біології та інформатики"]]],
+  ["Соціально-гуманітарний кластер", [["ГІО","історії та громадянської освіти"],["МИО","мистецтва"],["БСЗО","біології і інтегрованого курсу соціальної і здоров’язбережувальної галузі"]]]
+];
+const META_PROF = new Map(META_CLUSTERS.flatMap(([,L])=>L));
+const meta = () => { S.meta = S.meta || {}; const M=S.meta; M.grades=M.grades||[]; M.status=M.status||[]; M.profiles=M.profiles||[]; return M; };
+const metaSenior = M => M.grades.some(g=>g>=10);
+const gradesText = G => { G=[...G].sort((a,b)=>a-b); if(!G.length) return ""; const runs=[]; for(const g of G){ const r=runs[runs.length-1]; if(r && g===r[1]+1) r[1]=g; else runs.push([g,g]); }
+  return runs.map(([a,b])=>a===b?String(a):a+"–"+b).join(", ") + (G.length>1?" класи":" клас"); };
+function metaGuess(){                               // what we can tell from the outcomes and the title
+  const M=meta(); const out={};
+  if(!M.grades.length){ const t=((S.title||"").match(/\b(1[0-2]|[1-9])\b(?:\s*[–-]\s*(1[0-2]|[1-9]))?/));
+    if(t){ const a=+t[1], b=t[2]?+t[2]:a; out.grades=[]; for(let g=Math.min(a,b); g<=Math.max(a,b); g++) out.grades.push(g); }
+    else { const cy=[...new Set(S.outcomes.map(o=>parseCode(o.c)?.cyc).filter(Boolean))]; if(cy.length===1){ const c=+cy[0], R={2:[1,2],4:[3,4],6:[5,6],9:[7,8,9],12:[10,11,12]}[c]; if(R) out.grades=R; } } }
+  return out; }
+let METAD=null;                                      // the pop-up after loading / import: the same form as on step 4, saved as you type
+function showMetaDialog(){
+  METAD={open:true};
+  $("#modalHost").innerHTML = `<div class="modal"><div class="mbox" role="dialog" aria-label="Реквізити програми" style="width:min(900px,100%)">
+    <div class="mhd"><h2 style="margin:0">Реквізити програми</h2><button class="btn small ghost" data-mclose="1" aria-label="Закрити">✕</button></div>
+    <div class="mbd"><p class="muted" style="margin:0">Перевірте й доповніть основні відомості про програму. Те, що вдалося визначити, вже заповнено. Можна пропустити й повернутися до них згодом — вони у вступній частині (крок 4).</p>
+      ${metaFormHTML(new Set(frFields()))}</div>
+    <div class="mft"><button class="btn" data-mclose="1">Пропустити</button><button class="btn primary" data-mclose="1">Готово</button></div></div></div>`;
+  document.querySelectorAll("#metaForm [data-ind]").forEach(x=>x.indeterminate=true);
+  $("#metaForm h3")?.remove();
+  requestAnimationFrame(()=>document.querySelector("#metaForm .mrow.miss input")?.focus());
+}
+function metaChange(){ return false; }
+/* the lines that go under the title in the preview and the documents */
+function metaLines(){ const M=meta(); const L=[];
+  if(M.grades.length) L.push(["Клас(и)", gradesText(M.grades).replace(/ класи?$/,"")]);
+  if((M.hours||"").trim()) L.push(["Тривалість (обсяг) курсу", M.hours.trim()]);
+  if((M.author||"").trim()) L.push(["Автор(и)", M.author.trim()]);
+  if(M.status.length) L.push(["Статус", M.status.join("; ")]);
+  if(M.profiles.length){ const parts=[]; for(const [cn,P] of META_CLUSTERS){ const ks=P.map(x=>x[0]).filter(k=>M.profiles.includes(k)); if(!ks.length) continue; parts.push(ks.length===P.length ? `${cn} (усі профілі)` : ks.map(k=>`${k} — ${META_PROF.get(k)}`).join("; ")); }
+    if((M.profOther||"").trim()) parts.push(M.profOther.trim());
+    L.push(["Профіль(і) із поглибленим вивченням", parts.join("; ")]); }
+  else if((M.profOther||"").trim()) L.push(["Профіль(і) із поглибленим вивченням", M.profOther.trim()]);
+  return L; }
+
 function renderStep3(){
   const T=allTopics();
   let total=0, empty=0;
   let html = `<section class="panel"><div class="thead"><div><h2>${esc(S.title)}</h2><div class="tiny muted">Так програма виглядатиме в документі; порожні клітинки позначено.</div></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" id="copyAll">Копіювати таблиці</button><button class="btn small primary" data-act="docx">Завантажити .docx</button></div></div><div class="preview" id="prev">`;
+  const ML=metaLines();
+  html += `<div class="metaprev">${ML.map(([k,v])=>`<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join("")}<button class="linkbtn tiny" data-meta="1">${ML.length?"змінити реквізити":"заповнити реквізити програми (автор, класи, обсяг…)"}</button></div>`;
   const FB=frameBlocks();
   if(FB.any) html += `<h2 class="part">І. Вступна частина</h2>` + FB.intro.map(blockHTML).join("") + `<h2 class="part">ІІ. Основна частина</h2>`;
   for(const m of S.modules){
@@ -2745,6 +2836,7 @@ function applyLoad(forceMode){
   cleanAssign(); S.ui.group=""; S.ui.filter="all"; S.ui.step=1;
   $("#modalHost").innerHTML=""; save(); render();
   toast(`Завантажено орієнтирів: ${loadParsed.out.length}`);
+  if(mode==="replace") showMetaDialog();
 }
 async function parseOutcomeFile(file){
   const name=file.name.toLowerCase();
@@ -2830,6 +2922,7 @@ async function exportDOCX(){
   const cell = (children, i, head) => new D.TableCell({children, width:{size:W[i],type:D.WidthType.DXA}, shading: head?{fill:"E4EDF6",type:D.ShadingType.CLEAR,color:"auto"}:undefined, margins:{top:60,bottom:60,left:100,right:100}});
   const txtCell = (s,i) => cell((lines(s).length?lines(s):[""]).map(l=>P([R(l)])), i);
   const children=[ new D.Paragraph({children:[R(S.title,{bold:true,size:30})], alignment:D.AlignmentType.CENTER, spacing:{after:240}}) ];
+  const ML=metaLines(); ML.forEach(([k,v],i)=>children.push(new D.Paragraph({children:[R(k+": ",{bold:true}), R(v)], spacing:{after: i===ML.length-1?240:60}})));
   const FB=frameBlocks();
   const partH = (t,br) => new D.Paragraph({children:[R(t,{bold:true,size:28})], alignment:D.AlignmentType.CENTER, spacing:{before:240,after:160}, pageBreakBefore:!!br});
   const subH = t => new D.Paragraph({children:[R(t,{bold:true,size:24})], spacing:{before:200,after:100}, keepNext:true});
@@ -2883,7 +2976,7 @@ async function copyTables(){
 }
 
 /* ---------- events ---------- */
-$("#title").addEventListener("input", e=>{ S.title=e.target.value; save(); });
+$("#title").addEventListener("input", e=>{ S.title=e.target.value; save(); const m=document.querySelector('#metaForm [data-mi="title"]'); if(m) m.value=S.title; });
 document.querySelector(".steps").addEventListener("click", e=>{ const b=e.target.closest("[data-step]"); if(!b) return; S.ui.step=+b.dataset.step; save(); render(); window.scrollTo(0,0); });
 $("#btnLoad").addEventListener("click", openLoad);
 $("#btnRef").addEventListener("click", ()=>openRef(null));
@@ -2896,6 +2989,7 @@ document.addEventListener("click", async e=>{
   // menus
   if((b=c("[data-act]"))){
     const a=b.dataset.act; b.closest("details")?.removeAttribute("open");
+    if(a==="meta"){ goMeta(); return; }
     if(a==="hints"){ S.ui.noHints=!S.ui.noHints; save(); render(); return; }
     if(a==="savejson") exportJSON();
     else if(a==="openjson") $("#fileJson").click();
@@ -3008,11 +3102,12 @@ document.addEventListener("click", async e=>{
   if((b=c("[data-bankadd]"))){ const e=BANK[+b.dataset.bankadd]; addActLinked(refState.rid, e.t, autoLinkBank(findRow(refState.rid),e)); renderRef(); rerenderTopicPanel(); return; }
   if((b=c("[data-reftab]"))){ refState.tab=b.dataset.reftab; refState.q=""; renderRef(); return; }
   // modal
-  if(c("[data-mclose]")){ $("#modalHost").innerHTML=""; return; }
+  if(c("[data-meta]")){ goMeta(); return; }
+  if(c("[data-mclose]")){ const wasMeta=!!METAD; METAD=null; $("#modalHost").innerHTML=""; if(wasMeta){ save(); S.ui.step=1; render(); } return; }
   if(c("#cpBtn")){ const ta=$("#cpText"); ta.select(); (navigator.clipboard?.writeText(ta.value)||Promise.reject()).then(()=>toast("Скопійовано"),()=>{ try{ document.execCommand("copy"); toast("Скопійовано"); }catch(e){ toast("Виділіть текст і натисніть Ctrl+C"); } }); return; }
   if(c("#dxStdParse")){ const r=parseText($("#dxStdText").value); if(!r.out.length){ toast("У тексті не знайдено орієнтирів з індексами."); return; } DOCX.extra=sortOutcomes(r.out.map(o=>({c:o.c,t:o.t}))); showDocxDialog(); toast(`Завантажено орієнтирів галузі: ${r.out.length}`); return; }
   if((b=c("[data-dx]"))){ dxOp(b.dataset.dx, b.dataset.i); dxRerender(); return; }
-  if(c("#dxGo")){ const P=buildProject(DOCX.prog, DOCX.an, $("#dxTitle").value.trim()); S=P; S.ui=blankState().ui; S.ui.active=allTopics()[0]?.id||null; applyDir(); cleanAssign(); save(); $("#modalHost").innerHTML=""; render();
+  if(c("#dxGo")){ const P=buildProject(DOCX.prog, DOCX.an, $("#dxTitle").value.trim()); S=P; S.ui=blankState().ui; S.ui.active=allTopics()[0]?.id||null; applyDir(); cleanAssign(); save(); $("#modalHost").innerHTML=""; render(); showMetaDialog();
     toast(`Імпортовано: ${S.modules.length} мод., ${allTopics().length} тем`); return; }
   if(c("#stdBtn")){ const keys=[...document.querySelectorAll("[data-std]:checked")].map(x=>x.dataset.std), akeys=[...document.querySelectorAll("[data-alls]:checked")].map(x=>x.dataset.alls); if(!keys.length && !akeys.length){ toast("Позначте хоча б один набір орієнтирів."); return; }
     loadParsed={out: [...keys.flatMap(k=>STD.sets[k]), ...akeys.flatMap(k=>ALLSTD.sets[k])].map(([c,t])=>({c,t})), topics:null};
@@ -3022,6 +3117,7 @@ document.addEventListener("click", async e=>{
 });
 
 document.addEventListener("change", e=>{
+  if(metaChange(e.target)) return;
   if(refEditChange(e.target)) return;
   const t=e.target;
   if(t.matches("[data-uxset]")){ UXPICK.set=t.value; const box=t.closest("[data-uxpickbox]"); const r=findRow(box.dataset.ur); const u=r?.ux?.find(x=>x.id===box.dataset.uxpickbox); const el=box.querySelector("#uxpl"); if(u&&el) el.innerHTML=uxPickList(u); return; }
@@ -3029,7 +3125,16 @@ document.addEventListener("change", e=>{
   if(t.id==="activeSel"){ S.ui.active=t.value; save(); render(); return; }
   if(t.id==="fSel"){ S.ui.filter=t.value; save(); render(); return; }
   if(t.id==="gSel"){ S.ui.group=t.value; save(); render(); return; }
-  if(t.matches("[data-frfield]")){ S.frame.fields=[...document.querySelectorAll("[data-frfield]:checked")].map(x=>x.dataset.frfield); save(); return; }
+  if(t.matches("[data-frfield]")){ S.frame.fields=[...document.querySelectorAll("[data-frfield]:checked")].map(x=>x.dataset.frfield); save(); if(S.ui.step===4) metaRerender(); return; }
+  if(t.closest?.("#metaForm")){ const M=meta();
+    if(t.dataset.mg){ const g=+t.dataset.mg; M.grades = t.checked ? [...new Set([...M.grades,g])].sort((a,b)=>a-b) : M.grades.filter(x=>x!==g); if(!metaSenior(M)){ M.status=[]; M.profiles=[]; delete M.profOther; } }
+    else if(t.dataset.ms){ M.status = t.checked ? [...new Set([...M.status,t.dataset.ms])] : M.status.filter(x=>x!==t.dataset.ms); M.status.sort((a,b)=>META_STATUS.indexOf(a)-META_STATUS.indexOf(b)); }
+    else if(t.dataset.mp){ M.profiles = t.checked ? [...new Set([...M.profiles,t.dataset.mp])] : M.profiles.filter(x=>x!==t.dataset.mp); }
+    else if(t.dataset.mpo){ if(t.checked) M.profOther=M.profOther||""; else delete M.profOther; save(); metaRerender(); if(t.checked) document.querySelector('#metaForm [data-mi="profOther"]')?.focus(); return; }
+    else if(t.dataset.mcl!==undefined){ const L=META_CLUSTERS[+t.dataset.mcl][1].map(x=>x[0]); M.profiles = t.checked ? [...new Set([...M.profiles,...L])] : M.profiles.filter(k=>!L.includes(k)); }
+    else return;
+    const order=[...META_PROF.keys()]; M.profiles.sort((a,b)=>order.indexOf(a)-order.indexOf(b));
+    save(); metaRerender(); updateSteps(); return; }
   if(t.id==="frKpLv"){ S.frame.kpLv=t.value; save(); const y=window.scrollY; renderFrame(); window.scrollTo(0,y); return; }
   if(t.matches("[data-frassess]")){ S.frame.assessTable=t.checked; save(); return; }
   if(t.matches("[data-uxsel]")){ if(t.value) uxResolve(t.dataset.ur, t.dataset.uxsel, t.value); return; }
@@ -3060,6 +3165,8 @@ document.addEventListener("change", e=>{
 });
 let qTimer;
 document.addEventListener("input", e=>{
+  if(e.target.matches?.("#metaForm [data-mi]")){ const k=e.target.dataset.mi, v=e.target.value; if(k==="title"){ S.title=v; $("#title").value=v; } else meta()[k]=v;
+    if(k!=="profOther") e.target.closest(".mrow")?.classList.toggle("miss", !v.trim() || (k==="title" && v==="Нова модельна навчальна програма")); save(); updateSteps(); return; }
   const t=e.target;
   if(t.matches("[data-uxq]")){ UXPICK.q=t.value; const box=t.closest("[data-uxpickbox]"); const r=findRow(box.dataset.ur); const u=r?.ux?.find(x=>x.id===box.dataset.uxpickbox); const el=box.querySelector("#uxpl"); if(u&&el) el.innerHTML=uxPickList(u); return; }
   if(t.matches("[data-anote]")){ aState(t.dataset.anote).note=t.value; save(); return; }
