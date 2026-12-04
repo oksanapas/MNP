@@ -472,6 +472,35 @@ header{box-shadow:0 2px 8px rgba(16,34,60,.12)}
 .links{background:var(--soft)}
 .tlist button[aria-current="true"]{box-shadow:inset 3px 0 0 var(--accent)}
 .hintbar{background:var(--panel);box-shadow:var(--shadow)}
+
+/* step 1 summary: compact group chips, details on demand; the view toolbar lives here too */
+.cov .covnum{display:flex;align-items:baseline;gap:8px}
+.cov .covnum .big{font-size:22px}
+.gchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.gchip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 5px;border:1px solid color-mix(in srgb,var(--gc) 45%,var(--line));border-radius:999px;font-size:13px;cursor:pointer;color:var(--ink);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--gc) 22%,var(--panel)) var(--p),var(--panel) var(--p))}
+.gchip b{font-variant-numeric:tabular-nums;font-size:12.5px}
+.gchip.full{background:color-mix(in srgb,var(--gc) 22%,var(--panel))}
+.gchip[aria-pressed="true"]{outline:2px solid var(--gc);outline-offset:1px}
+.gchip .gdot{display:none}
+.cov .tools{margin-top:12px;padding:10px 0 0;border-top:1px solid var(--line);border-bottom:0}
+
+/* step 3: two sources of formative assessment, collapsed until asked */
+.srcbtns{display:flex;flex-wrap:wrap;gap:8px}
+.srcbtn{display:flex;align-items:center;gap:10px;padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font-weight:600;cursor:pointer;font-size:14px}
+.srcbtn:hover{border-color:var(--accent)}
+.srcbtn[aria-expanded="true"]{background:var(--accent-soft,#e4edf6);border-color:var(--accent)}
+.srcbtn .sbn{font-weight:400;font-size:12.5px;color:var(--muted)}
+.srcbtn .chev{color:var(--muted)}
+.chosen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+.srcarea{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+
+.recbtn{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink,#fff);cursor:pointer;vertical-align:middle}
+.recbtn:hover{filter:brightness(1.12)}
+.recbtn .ic{width:17px;height:17px}
+h3 .recbtn{width:28px;height:28px;margin-left:6px}
+.srcpair{display:inline-flex;gap:6px;align-items:stretch}
+.srcpair .recbtn{height:auto;width:42px}
 </style>
 </head>
 <body>
@@ -883,23 +912,30 @@ function render(){
 }
 
 /* ---------- step 1 ---------- */
-function coverageHTML(){
+function coverageHTML(){ return `<section class="panel cov">${covStatHTML()}${S.ui.grDetail?toolsHTML():""}</section>`; }
+function covStatHTML(){
   const G = groups(); const total=S.outcomes.length;
   let cov=0, multi=0; for(const o of S.outcomes){ const n=assigned(o.c).length; if(n) cov++; if(n>1) multi++; }
-  return `<section class="panel cov">
+  const card = g => { const c=g.list.filter(o=>assigned(o.c).length).length; const pct=g.list.length?Math.round(c/g.list.length*100):0; return [c,pct]; };
+  const det=!!S.ui.grDetail;
+  return `<div class="covstat">
     <div class="covtop">
-      <div><div class="big">${cov} / ${total}</div><div class="tiny muted">орієнтирів розподілено за темами</div></div>
+      <div class="covnum"><span class="big">${cov} / ${total}</span> <span class="tiny muted">орієнтирів розподілено за темами</span></div>
       <button class="pill warn" data-filter="none">Не охоплено: ${total-cov}</button>
       <button class="pill multi" data-filter="multi">У кількох темах: ${multi}</button>
       <button class="pill" data-filter="all">Показати всі</button>
-      <span class="tiny muted">Групи визначено за першою цифрою після позначення галузі (9 ІФО <b>1</b>.1.1-1 → ГР 1). Клацніть групу, щоб відфільтрувати.</span>
     </div>
-    <div class="groups">${G.map(g=>{const c=g.list.filter(o=>assigned(o.c).length).length; const pct=g.list.length?Math.round(c/g.list.length*100):0;
+    <div class="gchips">${G.map(g=>{ const [c,pct]=card(g);
+      return `<button class="gchip${c===g.list.length?" full":""}" style="--gc:${gcolor(g.k)};--p:${pct}%" data-group="${esc(g.k)}" aria-pressed="${S.ui.group===g.k}" title="${esc(gname(g.k))}${gname(g.k)?"\n":""}Розподілено ${c} з ${g.list.length}. Клацніть, щоб відфільтрувати.">${glabelHTML(g.k)}<b>${c}/${g.list.length}</b></button>`; }).join("")}
+      <button class="btn small ghost" data-grdetail="1" aria-expanded="${det}" title="Картки груп, подання (матриця, за темою, зведення за ГР), пошук і фільтри">${det?"Згорнути ▴":"Детальніше ▾"}</button>
+      ${!det && (S.ui.q||(S.ui.filter&&S.ui.filter!=="all")||S.ui.group) ? `<span class="tiny muted">Показано ${filteredOutcomes().length} з ${total}${S.ui.q?` · пошук «${esc(S.ui.q)}»`:""}</span> <button class="linkbtn tiny" data-freset="1">скинути фільтр</button>`:""}</div>
+    ${det?`<p class="tiny muted" style="margin:8px 0 6px">Групи визначено за першою цифрою після позначення галузі (9 ІФО <b>1</b>.1.1-1 → ГР 1). Клацніть групу, щоб відфільтрувати.</p>
+    <div class="groups">${G.map(g=>{ const [c,pct]=card(g);
       return `<button class="gcard" style="--gc:${gcolor(g.k)}" data-group="${esc(g.k)}" aria-pressed="${S.ui.group===g.k}">
         <span class="gk"><span><span class="gdot"></span>${glabelHTML(g.k)}</span><span>${c}/${g.list.length}</span></span>
         <span class="bar"><i style="width:${pct}%"></i></span>
-        <span class="gn" title="${esc(gname(g.k))}">${esc(gname(g.k)) || "<i>без назви</i>"}</span></button>`;}).join("")}
-    </div></section>`;
+        <span class="gn" title="${esc(gname(g.k))}">${esc(gname(g.k)) || "<i>без назви</i>"}</span></button>`;}).join("")}</div>`:""}
+  </div>`;
 }
 function structureHTML(){
   if(S.ui.hideStruct) return `<aside class="panel side collapsed"><button class="btn small ghost vtoggle" data-struct="show" title="Показати панель тем для редагування">‹ Теми програми</button></aside>`;
@@ -1035,11 +1071,11 @@ function renderStep1(){
     return;
   }
   const list = filteredOutcomes();
-  main.innerHTML = coverageHTML() + (uxAll?`<div class="note-ux tiny">${ico("doc")}Ще ${uxAll} результатів навчання з програми автора без індексу — вони в таблицях тем на кроці 2 і в матрицю не потрапляють. <button class="linkbtn" data-gopropose="1">Зіставити з орієнтирами стандарту</button></div>`:"") + `<div class="layout${S.ui.hideStruct?" narrow":""}">${structureHTML()}<section class="panel" id="work">${toolsHTML()}<div id="workBody">${S.ui.view==="matrix"?matrixHTML(list):S.ui.view==="gr"?grSummaryHTML():topicViewHTML(list)}</div></section></div>`;
-  $("#shown").textContent = `Показано ${list.length} з ${S.outcomes.length}`;
+  main.innerHTML = coverageHTML() + (uxAll?`<div class="note-ux tiny">${ico("doc")}Ще ${uxAll} результатів навчання з програми автора без індексу — вони в таблицях тем на кроці 2 і в матрицю не потрапляють. <button class="linkbtn" data-gopropose="1">Зіставити з орієнтирами стандарту</button></div>`:"") + `<div class="layout${S.ui.hideStruct?" narrow":""}">${structureHTML()}<section class="panel" id="work"><div id="workBody">${S.ui.view==="matrix"?matrixHTML(list):S.ui.view==="gr"?grSummaryHTML():topicViewHTML(list)}</div></section></div>`;
+  if($("#shown")) $("#shown").textContent = `Показано ${list.length} з ${S.outcomes.length}`;
 }
 function refreshCoverage(){
-  const cov=document.querySelector(".cov"); if(cov){ cov.outerHTML = coverageHTML(); }
+  const cov=document.querySelector(".cov .covstat"); if(cov){ cov.outerHTML = covStatHTML(); }
   document.querySelectorAll(".topic").forEach(el=>{ const c=el.querySelector(".cnt"); if(c) c.textContent=topicOutcomes(el.dataset.topic).length; });
 }
 function toggle(code, tid, on){
@@ -2008,12 +2044,12 @@ function assessRecommend(tid){
   for(const [g] of topicGRs(tid)){ rec.s[g]={}; for(const tool of agList(g,"sum")){ const ev=toolEvidence(tool, byGR[g]||[], g); if(ev.length) rec.s[g][tool]=ev; } }
   return rec;
 }
-function applyRecommend(tid){
-  const a=aState(tid); const rec=assessRecommend(tid);
+function applyRecommend(tid, part){
+  const a=aState(tid); const rec=assessRecommend(tid); const P=k=>!part||part===k;
   const best = keys => keys.map(k=>[k,(rec.f[k]||[]).length]).filter(x=>x[1]).sort((x,y)=>y[1]-x[1])[0];
-  for(const [sid] of A_STRAT){ const b=best((A_FORMA[sid]||[]).map(t=>sid+"|"+t)); if(b && !a.f.includes(b[0])) a.f.push(b[0]); }
-  for(const B of fieldBlocks(tid)){ const ks=B.tools.map(x=>"g:"+B.f+"|"+x.tool).map(k=>[k,(rec.f[k]||[]).length]).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]).slice(0,3); for(const [k] of ks) if(!a.f.includes(k)) a.f.push(k); }
-  for(const [g] of topicGRs(tid)){ const top=Object.entries(rec.s[g]||{}).map(([t,ev])=>[t,ev.length]).sort((x,y)=>y[1]-x[1]).slice(0,2); a.s[g]=a.s[g]||[]; for(const [t] of top) if(!a.s[g].includes(t)) a.s[g].push(t); }
+  if(P("f")) for(const [sid] of A_STRAT){ const b=best((A_FORMA[sid]||[]).map(t=>sid+"|"+t)); if(b && !a.f.includes(b[0])) a.f.push(b[0]); }
+  if(P("g")) for(const B of fieldBlocks(tid)){ const ks=B.tools.map(x=>"g:"+B.f+"|"+x.tool).map(k=>[k,(rec.f[k]||[]).length]).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]).slice(0,3); for(const [k] of ks) if(!a.f.includes(k)) a.f.push(k); }
+  if(P("s")) for(const [g] of topicGRs(tid)){ const top=Object.entries(rec.s[g]||{}).map(([t,ev])=>[t,ev.length]).sort((x,y)=>y[1]-x[1]).slice(0,2); a.s[g]=a.s[g]||[]; for(const [t] of top) if(!a.s[g].includes(t)) a.s[g].push(t); }
   save();
 }
 function assessStatus(tid){ const a=(S.assess||{})[tid]||{f:[],s:{}}; const grs=topicGRs(tid).map(x=>x[0]); const sumG=grs.filter(g=>(a.s[g]||[]).length).length; return {f:(a.f||[]).length, grs:grs.length, sumG}; }
@@ -2045,18 +2081,18 @@ function renderAssess(){
   const side = `<aside class="panel side"><h2 style="margin-bottom:6px">Теми</h2><div class="tlist">${S.modules.map(m=>`<div class="mt">${esc(m.name)}</div>${m.topics.map(t=>{const tt=topicById(t.id); const st=assessStatus(t.id); const cls = !st.grs?"":(st.sumG===st.grs&&st.f?"done":(st.f||st.sumG?"part":""));
     return `<button data-t3="${t.id}" aria-current="${t.id===S.ui.t3}"><span class="num">${tt.num}</span><span>${esc(t.name)}</span><span class="stat ${cls}" title="Формувальне: інструментів / підсумкове: груп результатів з роботою з усіх груп теми">${st.grs?`Ф ${st.f} · П ${st.sumG}/${st.grs}`:"0 ор."}</span></button>`;}).join("")}`).join("")}</div>
     <p class="tiny muted" style="margin-top:12px">Ф — скільки інструментів формувального оцінювання обрано; П — для скількох груп результатів теми заплановано підсумкове оцінювання.</p></aside>`;
-  main.innerHTML = covHTML + `<div class="layout">${side}<section class="panel" id="t3panel">${assessPanelHTML(S.ui.t3)}</section></div>` + `<section class="panel">${srcHTML(assessSources())}</section>`;
+  main.innerHTML = `<div class="layout">${side}<section class="panel" id="t3panel">${assessPanelHTML(S.ui.t3)}</section></div>` + covHTML + `<section class="panel">${srcHTML(assessSources())}</section>`;
 }
 function assessPanelHTML(tid){
   const t=topicById(tid); const grs=topicGRs(tid); const a=aState(tid); const rec=assessRecommend(tid); const {all}=topicActs(tid); const ifo=hasIFO();
   let h=`<div class="thead"><div><h2>${t.num} ${esc(t.name)}</h2><div class="tiny muted">${esc(t.m.name)} · видів діяльності в темі: ${all.length}</div></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small primary" data-arec="${tid}" title="Позначити інструменти, які підтримує діяльність, обрана в темі">${ico("spark")}Застосувати рекомендації</button><button class="btn small ghost danger" data-aclear="${tid}" data-confirm="Очистити вибір теми?">${ico("clear")}Очистити</button></div></div>`;
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small ghost danger" data-aclear="${tid}" data-confirm="Очистити вибір теми?">${ico("clear")}Очистити</button></div></div>`;
   if(!grs.length) return h+`<div class="empty"><p class="muted">До теми ще не добрано орієнтирів.</p></div>`;
   const guides=[...new Set(grs.filter(([g])=>!agInfo(g).prim).map(([g])=>agInfo(g).f))].map(f=>AG[f]).filter(Boolean);
   const notes = guides.map(G=>`<p class="tiny muted" style="margin:6px 0 0">${esc(G.mapNote)}${G.note["*"]?" "+esc(G.note["*"]):""}</p>`).join("")
     + (grs.some(([g])=>agInfo(g).prim) ? `<p class="tiny muted" style="margin:6px 0 0">Путівники з оцінювання укладено для 5–9 класів. Для орієнтирів 1–4 класів групи взято зі стандарту, а види роботи — з путівника галузі.</p>` : "");
-  h+=`<div class="asec"><div class="grbar">${grs.map(([g,codes])=>`<span class="pill" style="--gc:${agColor(g)}"><span class="gdot"></span>${grLabelHTML(g)}${agName(g)?" · "+esc(agName(g)):""} · орієнтирів: ${codes.length}</span>`).join("")}</div>${notes}
-    ${!all.length?`<p class="tiny muted">У темі ще немає видів діяльності, тому рекомендацій немає. Їх можна додати на кроці 2.</p>`:`<p class="tiny muted">★ — інструмент підтримує діяльність, яку ви обрали для теми (наведіть, щоб побачити яку). Рекомендації для підсумкового оцінювання враховують діяльність, пов’язану з орієнтирами відповідної групи.</p>`}</div>`;
+  const starNote = !all.length?`<p class="tiny muted">У темі ще немає видів діяльності, тому рекомендацій (★) немає. Їх можна додати на кроці 2.</p>`:`<p class="tiny muted">★ — інструмент підтримує діяльність, яку ви обрали для теми (наведіть, щоб побачити яку).</p>`;
+
   const chip = (k, tool, desc, fa) => { const ev=rec.f[k];
     return `<button class="tchip ${ev?"rec":""} ${fa?"fa":""}" aria-pressed="${a.f.includes(k)}" data-af="${esc(k)}" title="${esc(desc)}${ev?"\n\nУ темі: "+esc(ev.slice(0,4).join("; ")):""}">${ev?"★ ":""}${esc(tool)}</button>`; };
   /* formative: the same for every field — kinds of work from the field guide (one block per field, groups shown on each chip), then FormA methods by stage */
@@ -2064,12 +2100,22 @@ function assessPanelHTML(tid){
   const fbHTML = FB.map(B=>`<div class="strat"><div class="sn">${ftag(B.f)}<b>${esc(B.f==="ІФО"?"Посібник з оцінювання (інформатика)":"Путівник з оцінювання: "+fieldName(B.f).toLowerCase()+" галузь")}</b>${B.common?`<div class="tiny muted" style="margin-top:4px">Путівник подає спільний перелік для всіх груп результатів.</div>`:""}</div>
       <div class="tchips">${B.tools.map(x=>{ const k="g:"+B.f+"|"+x.tool; const ev=rec.f[k]; const gl=x.gs.length && !B.common ? x.gs.map(g=>agInfo(g).g).join(", ") : "";
         return `<button class="tchip ${ev?"rec":""}" aria-pressed="${a.f.includes(k)}" data-af="${esc(k)}" title="${esc(x.desc)}${gl?"\n\nДля груп результатів: ГР "+esc(gl):""}${ev?"\n\nУ темі: "+esc(ev.slice(0,4).join("; ")):""}">${ev?"★ ":""}${esc(x.tool)}${gl?`<span class="tgr">ГР ${esc(gl)}</span>`:""}</button>`; }).join("")}</div></div>`).join("");
+  const O=S.ui.aOpen||{}; const fbKeys=new Set(FB.flatMap(B=>B.tools.map(x=>"g:"+B.f+"|"+x.tool))); const faKeys=new Set(A_STRAT.flatMap(([sid])=>(A_FORMA[sid]||[]).map(t=>sid+"|"+t)));
+  const cnt = K => [a.f.filter(k=>K.has(k)).length, [...K].filter(k=>rec.f[k]).length];
+  const [gSel,gRec]=cnt(fbKeys), [fSel,fRec]=cnt(faKeys);
+const recBtn = (part, what) => `<button class="recbtn" data-arec="${tid}" data-part="${part}" title="Застосувати рекомендації: позначити ${what}, які підтримує діяльність теми (★)" aria-label="Застосувати рекомендації">${ico("spark")}</button>`;
+  const srcBtn = (k, label, sel, rc) => `<button class="srcbtn" data-aopen="${k}" aria-expanded="${!!O[k]}">${label}<span class="sbn">${sel?`обрано: ${sel}`:"нічого не обрано"}${rc?` · ★ ${rc}`:""}</span><span class="chev">${O[k]?"▴":"▾"}</span></button>`;
+  const chosen = a.f.filter(k=>fbKeys.has(k)||faKeys.has(k));
   h+=`<div class="asec"><h3>Формувальне оцінювання</h3>
-    <p class="tiny muted" style="margin:0 0 8px">1. Види роботи з путівника з оцінювання галузі. Позначка «ГР» показує, для яких груп результатів теми путівник їх радить.</p><div class="strats">${fbHTML}</div>
-    <p class="tiny muted" style="margin:14px 0 8px">2. Методи з каталогу FormA за етапами формувального оцінювання — однакові для всіх галузей.</p><div class="strats">${A_STRAT.map(([sid,name])=>`<div class="strat"><div class="sn"><b>${sid}.</b> ${esc(name)}</div><div class="tchips">${(A_FORMA[sid]||[]).map(tool=>chip(sid+"|"+tool, tool, "Метод з каталогу FormA", true)).join("")}</div></div>`).join("")}</div></div>`;
+    <div class="srcbtns"><span class="srcpair">${srcBtn("g", FB.length>1?"Рекомендації путівників з оцінювання галузей":"Рекомендації путівника з оцінювання галузі", gSel, gRec)}${gRec?recBtn("g","види роботи з путівника"):""}</span><span class="srcpair">${srcBtn("f","Методи FormA за етапами", fSel, fRec)}${fRec?recBtn("f","методи FormA"):""}</span></div>
+    ${chosen.length && !(O.g&&O.f)?`<div class="chosen"><span class="tiny muted">Обрано:</span> ${chosen.map(k=>{ const tool=k.split("|")[1]; return `<button class="tchip" aria-pressed="true" data-af="${esc(k)}" title="Клацніть, щоб прибрати">${esc(tool)}</button>`; }).join("")}</div>`:""}
+    ${O.g?`<div class="srcarea">${notes}${starNote}<p class="tiny muted" style="margin:0 0 8px">Позначка «ГР» показує, для яких груп результатів теми путівник радить вид роботи.</p><div class="strats">${fbHTML}</div></div>`:""}
+    ${O.f?`<div class="srcarea">${starNote}<p class="tiny muted" style="margin:0 0 8px">Методи з каталогу FormA за етапами формувального оцінювання — однакові для всіх галузей.</p><div class="strats">${A_STRAT.map(([sid,name])=>`<div class="strat"><div class="sn"><b>${sid}.</b> ${esc(name)}</div><div class="tchips">${(A_FORMA[sid]||[]).map(tool=>chip(sid+"|"+tool, tool, "Метод з каталогу FormA", true)).join("")}</div></div>`).join("")}</div></div>`:""}
+  </div>`;
   const onlyIFO = grs.every(([g])=>!String(g).includes(":"));
-  h+=`<div class="asec"><h3>Підсумкове оцінювання</h3><div class="strats">${grs.map(([g])=>{ const I=agInfo(g); const gn=I.G&&!I.prim ? I.G.note[I.g] : "";
-      return `<div class="strat"><div class="sn"><span class="gdot" style="--gc:${agColor(g)}"></span><b>${grLabelHTML(g)}${agName(g)?".":""}</b> ${esc(agName(g))}${gn?`<div class="tiny muted" style="margin-top:4px">${esc(gn)}</div>`:""}</div><div class="tchips">${agList(g,"sum").map(tool=>{ const ev=(rec.s[g]||{})[tool]; const on=(a.s[g]||[]).includes(tool);
+  const sRec = grs.some(([g])=>Object.keys(rec.s[g]||{}).length);
+  h+=`<div class="asec"><h3>Підсумкове оцінювання ${sRec?recBtn("s","види підсумкових робіт"):""}</h3><div class="strats">${grs.map(([g,codes])=>{ const I=agInfo(g); const gn=I.G&&!I.prim ? I.G.note[I.g] : "";
+      return `<div class="strat"><div class="sn"><span class="gdot" style="--gc:${agColor(g)}"></span><b>${grLabelHTML(g)}${agName(g)?".":""}</b> ${esc(agName(g))}<div class="tiny muted" style="margin-top:3px">орієнтирів у темі: ${codes.length}</div>${gn?`<div class="tiny muted" style="margin-top:4px">${esc(gn)}</div>`:""}</div><div class="tchips">${agList(g,"sum").map(tool=>{ const ev=(rec.s[g]||{})[tool]; const on=(a.s[g]||[]).includes(tool);
       return `<button class="tchip ${ev?"rec":""}" aria-pressed="${on}" data-as="${esc(g)}|${esc(tool)}" title="${esc(toolDesc(g,tool))}${ev?"\n\nУ темі: "+esc(ev.slice(0,4).join("; ")):""}">${ev?"★ ":""}${esc(tool)}</button>`; }).join("")}</div></div>`; }).join("")}</div>
     ${grs.length>1?`<p class="tiny muted">${onlyIFO?"Можна провести комплексну підсумкову роботу за всіма групами результатів або кілька робіт, наприклад одну для ГР 1 і ГР 2, іншу для ГР 3 і ГР 4.":"Можна провести комплексну підсумкову роботу за всіма групами результатів або кілька робіт для окремих груп."}</p>`:""}
     <label for="anote" class="tiny muted" style="display:block;margin-top:10px">Примітки: задум підсумкової роботи, критерії, терміни</label>
@@ -2866,6 +2912,9 @@ document.addEventListener("click", async e=>{
   // step 1: coverage filters
   if((b=c("[data-filter]"))){ S.ui.filter=b.dataset.filter; if(b.dataset.filter==="all") S.ui.group=""; save(); render(); return; }
   if((b=c("[data-group]"))){ S.ui.group = S.ui.group===b.dataset.group ? "" : b.dataset.group; save(); render(); return; }
+  if((b=c("[data-aopen]"))){ const O=S.ui.aOpen=S.ui.aOpen||{}; O[b.dataset.aopen]=!O[b.dataset.aopen]; save(); rerenderAssess(); return; }
+  if(c("[data-grdetail]")){ S.ui.grDetail=!S.ui.grDetail; save(); render(); return; }
+  if(c("[data-freset]")){ S.ui.q=""; S.ui.filter="all"; S.ui.group=""; save(); render(); return; }
   if((b=c("[data-view]"))){ S.ui.view=b.dataset.view; if(!topicById(S.ui.active)) S.ui.active=allTopics()[0]?.id||null; save(); render(); return; }
   // structure
   if((b=c("[data-struct]"))){ S.ui.hideStruct = b.dataset.struct==="hide"; save(); render(); return; }
@@ -2888,7 +2937,7 @@ document.addEventListener("click", async e=>{
   if((b=c("[data-t3]"))){ S.ui.t3=b.dataset.t3; save(); renderAssess(); return; }
   if((b=c("[data-af]"))){ const a=aState(S.ui.t3); const k=b.dataset.af; a.f = a.f.includes(k) ? a.f.filter(x=>x!==k) : a.f.concat(k); save(); rerenderAssess(); return; }
   if((b=c("[data-as]"))){ const a=aState(S.ui.t3); const [g,tool]=b.dataset.as.split("|"); const l=a.s[g]||[]; a.s[g] = l.includes(tool) ? l.filter(x=>x!==tool) : l.concat(tool); save(); rerenderAssess(); return; }
-  if((b=c("[data-arec]"))){ applyRecommend(b.dataset.arec); rerenderAssess(); toast("Рекомендації застосовано: перегляньте й змініть за потреби"); return; }
+  if((b=c("[data-arec]"))){ applyRecommend(b.dataset.arec, b.dataset.part); if(b.dataset.part==="g"||b.dataset.part==="f"){ const O=S.ui.aOpen=S.ui.aOpen||{}; O[b.dataset.part]=true; } rerenderAssess(); toast("Рекомендації застосовано: перегляньте й змініть за потреби"); return; }
   if((b=c("[data-aclear]"))){ if(!armed(b)) return; S.assess[b.dataset.aclear]={f:[],s:{},note:""}; save(); rerenderAssess(); return; }
   if((b=c("[data-ocedit-open]"))){ S.ui.ocEditing=S.ui.t2+"|"+b.dataset.oceditOpen; rerenderTopicPanel(); const ta=document.querySelector("[data-ocedit]"); if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } return; }
   if(c("[data-ocdone]")){ S.ui.ocEditing=null; rerenderTopicPanel(); return; }
@@ -3081,7 +3130,7 @@ document.addEventListener("input", e=>{ if(e.target.matches?.('.prog textarea[da
 document.addEventListener("focusout", e=>{ if(AC && e.target===AC.ta) setTimeout(()=>{ if(AC && document.activeElement!==AC.ta) acHide(); },150); });
 
 /* undo: any click or move that changes the project can be taken back (toast «Скасувати», Ctrl+Z) */
-const NAV_SEL="summary,.steps button,[data-step],[data-t2],[data-t3],[data-goto],[data-view],[data-filter],[data-topic],[data-struct],[data-ref-open],[data-gopropose],[data-ref-row],[data-kn-row],[data-refclose],[data-propose],[data-uxopen],[data-uxclose],[data-dx],[data-mclose],[data-act],[data-hint],#btnLoad,#btnRef,[data-amx],[data-covopen]";
+const NAV_SEL="summary,[data-grdetail],[data-aopen],.steps button,[data-step],[data-t2],[data-t3],[data-goto],[data-view],[data-filter],[data-topic],[data-struct],[data-ref-open],[data-gopropose],[data-ref-row],[data-kn-row],[data-refclose],[data-propose],[data-uxopen],[data-uxclose],[data-dx],[data-mclose],[data-act],[data-hint],#btnLoad,#btnRef,[data-amx],[data-covopen]";
 document.addEventListener("click", e=>{ const b=e.target.closest?.("button,summary,[data-mv]"); if(!b || b.closest("#toast")) return;
   if(b.matches(NAV_SEL) && !b.closest(".mm .pop")){ return; } if(b.closest(".mm .pop")){ const d=b.closest("details"); setTimeout(()=>{ if(d) d.open=false; },0); }
   const before=snapS(); setTimeout(()=>{ if(snapS()!==before) offerUndo(before); },0); }, true);
@@ -3091,7 +3140,7 @@ document.addEventListener("keydown", e=>{ if((e.ctrlKey||e.metaKey) && !e.shiftK
 const HINTS = {
   1:"Ліворуч задайте модулі й теми програми. У матриці позначте, які орієнтири для оцінювання досягатимуться в кожній темі (стовпець — тема); орієнтир може належати кільком темам, а непозначені підсвічено жовтим.",
   2:"Для кожної теми заповніть таблицю. Усі орієнтири теми стоять в одному рядку зі спільним змістом і видами діяльності; орієнтир можна прибрати з таблиці (×) і повернути. Коди орієнтирів біля видів діяльності та рівні — лише для вашого контролю й аналізу, у документ вони не потрапляють.",
-  3:"Для кожної теми оберіть: для формувального оцінювання — види роботи з путівника галузі та методи FormA за етапами; для підсумкового — види робіт для кожної групи результатів (ГР) теми. ★ підказує інструменти, які підтримують види діяльності, обрані на кроці 2; таблиця вгорі показує, скільки разів оцінюється кожна група.",
+  3:"Для кожної теми оберіть: для формувального оцінювання — види роботи з путівника галузі та методи FormA за етапами; для підсумкового — види робіт для кожної групи результатів (ГР) теми. ★ підказує інструменти, які підтримують види діяльності, обрані на кроці 2; таблиця внизу сторінки показує, скільки разів оцінюється кожна група.",
   4:"Заповніть вступну частину (пояснювальну записку) і прикінцеву частину (методичні рекомендації). Абзаци й пункти пишіть з нового рядка; незаповнені поля в документ не потрапляють, а в перегляді позначені.",
   5:"Перегляньте готову програму: вступна частина, таблиці за темами, прикінцева частина з плануванням оцінювання. Завантажте .docx або скопіюйте таблиці; у меню «Експорт» є також Excel. Щоб продовжити роботу на іншому пристрої, збережіть файл проєкту (меню «Проєкт»)."
 };
