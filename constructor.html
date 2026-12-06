@@ -521,6 +521,12 @@ h3 .recbtn{width:28px;height:28px;margin-left:6px}
 .mprof input{margin:2px 0 0}
 .mprof b{color:var(--accent)}
 .metaprev{margin:0 0 14px;font-size:13.5px;line-height:1.6}
+
+.kps{font-size:11px;white-space:nowrap;color:var(--ok);margin-left:4px;align-self:center}
+.kps.no{color:var(--warn)}
+.kpi.nosup .kpt{background:var(--warn-soft)}
+.kpwarn{margin:6px 0;padding:8px 10px;border-radius:6px;background:var(--warn-soft);font-size:13px}
+.frcomp textarea.kpimpl{width:100%;min-height:70px;font-size:13px}
 </style>
 </head>
 <body>
@@ -922,7 +928,7 @@ function stepProgress(){
   const f3=t3.filter(t=>{ const a=(S.assess||{})[t.id]; return a && ((a.f||[]).length || Object.values(a.s||{}).some(l=>l.length)); }).length;
   out[3]={d:f3, t:t3.length, tip:`Тем із запланованим оцінюванням: ${f3} з ${t3.length}`};
   const F=S.frame||{}; const keys=["aim","tasks","values","structure","org","strategy","methods","assessNote","resources","sources"];
-  const f4=keys.filter(k=>(F[k]||"").trim()).length + (Object.values(F.comp||{}).some(x=>(x.u||"").trim()||(x.s||"").trim())?1:0);
+  const f4=keys.filter(k=>(F[k]||"").trim()).length + (Object.values(F.comp||{}).some(x=>(x.impl||"").trim())?1:0);
   const f4m=f4+(metaFilled()?1:0);
   out[4]={d:f4m, t:keys.length+2, tip:`Заповнено розділів вступної і прикінцевої частин (разом із реквізитами): ${f4m} з ${keys.length+2}`};
   return out; }
@@ -2177,9 +2183,14 @@ const fieldTitle = subj => { const n=fieldName(subj); return n.endsWith("а")||n
 function kpSource(i, ck){ const lv=S.frame.kpLv || levelFor(S.outcomes.map(o=>o.c)); const k=KEY_COMP[i]; const m=new Map();
   for(const f of [...new Set(frFields().map(f=>f==="ІНО"?"МОВ":f))]) for(const t of (FIELDS?.kp?.[f]?.[lv]?.[k]?.[ck]||[])){ const n=norm(t); if(!m.has(n)) m.set(n,[]); m.get(n).push(f); }
   return m; }
-function kpCell(i, ck, r){ const L=lines(r[ck]); const src=frFields().length>1 ? kpSource(i,ck) : new Map();
-  return `<div class="kpcell">${L.map((t,j)=>{ const fs=src.get(norm(t))||[];
-    return `<div class="kpi"><span class="kpt" contenteditable="plaintext-only" spellcheck="true" data-kpedit="${i}|${ck}|${j}" title="Клацніть, щоб відредагувати">${esc(t)}</span>${fs.map(f=>`<span class="kpf" title="${esc(fieldName(f))}">${esc(f)}</span>`).join("")}<button class="kpx" data-kpdel="${i}|${ck}|${j}" title="Вилучити пункт" aria-label="Вилучити пункт">${ico("x")}</button></div>`; }).join("")}
+function kpWarnHTML(A){ const R=compRows(); const noImpl=R.filter(r=>lines(r.u).length && !r.impl.trim()).length;
+  let unsup=0; if(A.length) for(const r of R) for(const t of lines(r.u)) if(!kpItemSupport(t,A).length) unsup++;
+  if(!noImpl && !unsup) return "";
+  return `<div class="kpwarn">${noImpl?`Для ${noImpl} компетентностей ще не описано, як вони реалізуються в програмі. Формулювання зі стандарту в програму не потрапляють — потрібна колонка «Як реалізується в програмі».`:""}
+    ${unsup&&A.length?` ${unsup} пунктів зі стандарту не підкріплено видами діяльності тем (позначено «у темах не знайдено») — їх варто вилучити або додати відповідну діяльність.`:""}${!A.length?" У темах ще немає видів діяльності (крок 2), тому підібрати відповідності не вдасться.":""}</div>`; }
+function kpCell(i, ck, r, A){ const L=lines(r[ck]); const src=frFields().length>1 ? kpSource(i,"u") : new Map(); const srcS=frFields().length>1 ? kpSource(i,"s") : new Map();
+  return `<div class="kpcell">${L.map((t,j)=>{ const fs=src.get(norm(t))||srcS.get(norm(t))||[]; const sup=A&&A.length?kpItemSupport(t,A):null;
+    return `<div class="kpi${sup&&!sup.length?" nosup":""}"><span class="kpt" contenteditable="plaintext-only" spellcheck="true" data-kpedit="${i}|${ck}|${j}" title="Клацніть, щоб відредагувати">${esc(t)}</span>${fs.map(f=>`<span class="kpf" title="${esc(fieldName(f))}">${esc(f)}</span>`).join("")}${sup?`<span class="kps${sup.length?"":" no"}" title="${sup.length?"Схожі види діяльності є в темах":"Схожих видів діяльності в темах не знайдено"}">${sup.length?"теми "+sup.slice(0,4).join(", ")+(sup.length>4?"…":""):"у темах не знайдено"}</span>`:""}<button class="kpx" data-kpdel="${i}|${ck}|${j}" title="Вилучити пункт" aria-label="Вилучити пункт">${ico("x")}</button></div>`; }).join("")}
     <button class="kpadd" data-kpadd="${i}|${ck}">+ пункт</button></div>`; }
 function kpSet(i, ck, L){ const c=S.frame.comp=S.frame.comp||{}; c[i]=c[i]||{}; c[i][ck]=L.join("\n"); save(); }
 function kpRerender(){ const y=window.scrollY; renderFrame(); window.scrollTo(0,y); }
@@ -2193,7 +2204,49 @@ function stdInsert(kind){ const lv=frLv(), T=STD_TXT[lv]; if(!T) return [];
   if(kind==="tasks"){ return fs.flatMap(f=>(T.groups[f]||[]).map(cap)); }
   if(kind==="values"){ return T.values.slice(); }
   return []; }
-const compRows = () => KEY_COMP.map((k,i)=>({k, u:((S.frame.comp||{})[i]||{}).u||"", s:((S.frame.comp||{})[i]||{}).s||""}));
+const compRows = () => KEY_COMP.map((k,i)=>{ const c=(S.frame.comp||{})[i]||{};
+  if((c.s||"").trim()){ c.u=[...new Set([...lines(c.u||""), ...lines(c.s)])].join("\n"); delete c.s; }           // one list: skills, then attitudes
+  return {k, u:c.u||"", s:"", impl:c.impl||""}; });
+/* «Як реалізується в програмі»: activities of the programme's topics that fit a key competence */
+const KC_KW = [
+  ["текст","висловл","обговор","дискус","презент","аргумент","письмов","усн","читан","переказ","повідомл","термін","мовлен"],
+  ["рідн"],
+  ["іншомов","англій","іноземн"],
+  ["обчисл","матема","формул","числ","вимір","графік","діаграм","таблиц","модел","алгоритм","логіч","задач"],
+  ["досліджен","експеримент","спостер","вимірюв","пристр","техні","технолог","констру","модел","робот","прилад"],
+  ["проєкт","творч","ідей","ідея","винах","прототип","розробл","вдосконал","нестандарт"],
+  ["еколог","природн","природокорист","довкіл","енергозбер","енергоефект","утиліз","сталого","сталий","відход"],
+  ["інформ","цифров","комп’ют","компют","даних","дані","онлайн","інтернет","пошук","джерел","мереж","програм","безпек","медіа","вікіпед","редактор"],
+  ["рефлекс","самооцін","планув","самоконтр","портфол","щоденник","взаємооцін","цілей","поступ"],
+  ["громад","права","правами","відповідальн","демократ","спільнот","правила","етичн","етики","доброчес","волонт","авторськ"],
+  ["групах","групі","групов","парах","парі","команд","співпрац","спільн","взаємод","ролі","ролей","взаємодопом","обговор"],
+  ["культур","мистец","традиц","творч","естет","дизайн","оформлен","художн"],
+  ["бюджет","фінанс","вартіст","підприєм","бізнес","витрат","економ","ініціатив","планув"]];
+const KP_STOP=new Set("учнів учениць учні учень учениця різних різні власні власних тощо через зокрема також інших інші умінь уміння вміння вміти уміти здатність здатності які яких яким для щодо своїх свою свої його її їхні наявних основі допомогою використовуючи використання використовувати можливості процесі ситуаціях ситуації життєвих навчальних навчання".split(" "));
+const kpHasKw = (words, kw) => words.some(w=>w.startsWith(kw));
+const kpStems = t => new Set((norm(t).match(/[a-zа-яґєії’']{4,}/g)||[]).filter(w=>!KP_STOP.has(w)).map(w=>w.slice(0,5)));
+function progActs(){ const out=[];
+  for(const m of S.modules) for(const t0 of m.topics){ const t=topicById(t0.id); for(const r of (S.rows[t.id]||[])) for(const l of lines(r.act||"")){
+    const line=l.replace(/\s*\[[^\]]*\]\s*$/,"").replace(/[.;]\s*$/,"").trim(); if(line){ const n=norm(line); out.push({tid:t.id, num:t.num, name:t.name, line, st:kpStems(line), n, w:n.match(/[a-zа-яґєії’']+/g)||[]}); } } }
+  return out; }
+function kpRowStems(){                             // stems of each row's items that are distinctive for that row (in ≤ 2 of 13 rows)
+  const R=KEY_COMP.map((_,i)=>new Set(lines(((S.frame.comp||{})[i]||{}).u||"").flatMap(t=>[...kpStems(t)])));
+  const df=new Map(); for(const st of R) for(const x of st) df.set(x,(df.get(x)||0)+1);
+  return R.map(st=>new Set([...st].filter(x=>df.get(x)<=2))); }
+function kpScores(A){ A=A||progActs(); const RS=kpRowStems();
+  const sc=KEY_COMP.map((_,i)=>A.map(a=>{ const k=(KC_KW[i]||[]).filter(w=>kpHasKw(a.w,w)).length; let o=0; for(const x of a.st) if(RS[i].has(x)) o++; return {...a, score:k*2+o, k, o}; }).filter(a=>a.k>0 || a.o>=2));
+  /* an activity that fits almost every competence is too general: keep it only where it fits best */
+  const cnt=new Map(); sc.forEach(L=>L.forEach(a=>cnt.set(a.n,(cnt.get(a.n)||0)+1)));
+  return sc.map((L,i)=>L.filter(a=>{ if((cnt.get(a.n)||0)<=4) return true; const rank=sc.map(M=>M.find(x=>x.n===a.n)?.score||0).filter(v=>v>a.score).length; return rank<3; }).sort((x,y)=>y.score-x.score)); }
+function kpMatches(i, A, SC){ return (SC||kpScores(A))[i]; }
+let KP_COMMON=new Set();
+function kpCommon(){ const df=new Map(); KEY_COMP.forEach((_,i)=>{ for(const x of new Set(lines(((S.frame.comp||{})[i]||{}).u||"").flatMap(t=>[...kpStems(t)]))) df.set(x,(df.get(x)||0)+1); }); return new Set([...df].filter(([,n])=>n>2).map(([x])=>x)); }
+function kpItemSupport(t, A){ const all=kpStems(t); const hits=new Map();
+  for(const a of A){ let o=0, nc=0; for(const x of a.st) if(all.has(x)){ o++; if(!KP_COMMON.has(x)) nc++; } if(nc>=2 || (nc>=1 && o>=2)) hits.set(a.num, (hits.get(a.num)||0)+1); }
+  return [...hits.keys()]; }
+function kpSuggest(i, A, SC){ const M=kpMatches(i,A,SC).slice(0,6); if(!M.length) return "";
+  const by=new Map(); for(const a of M){ if(!by.has(a.tid)) by.set(a.tid,{num:a.num,name:a.name,L:[]}); const b=by.get(a.tid); if(!b.L.includes(a.line)) b.L.push(a.line); }
+  return [...by.values()].sort((x,y)=>String(x.num).localeCompare(String(y.num),"uk",{numeric:true})).map(b=>`Тема ${b.num} «${b.name}»: ${b.L.map(lcFirst).join("; ")}.`).join("\n"); }
 /* programme details inline on step 4 (top of the introductory part) */
 const metaFilled = () => { const M=meta(); const base=[(S.title||"").trim() && S.title!=="Нова модельна навчальна програма", (M.author||"").trim(), M.grades.length, (M.hours||"").trim()]; if(metaSenior(M)) base.push(M.status.length); return base.every(Boolean); };
 function metaFormHTML(fs){
@@ -2229,11 +2282,15 @@ function renderFrame(){
       ${STDBTN[key]?`<button class="btn small ghost" data-frstd="${key}" style="margin-top:4px" title="Точний текст: ${esc(STD_LV_NAME[frLv()])}">${STDBTN[key]}</button>`:""}
       ${key==="sources"?`<button class="btn small ghost" data-frsort="1" style="margin-top:4px">Упорядкувати за алфавітом</button>`:""}</div>`; };
   const kpLv = frLv();
+  const A=progActs(); KP_COMMON=kpCommon();
   const comp=`<div class="frf"><b>Компетентнісний потенціал</b>
     ${FIELDS?`<div class="frkp"><span class="tiny">Заповнити зі стандарту для обраних галузей і рівня:</span>
       <button class="btn small" data-frkp="empty">Заповнити порожні клітинки</button><button class="btn small ghost danger" data-frkp="all" data-confirm="Замінити все?">Замінити все</button></div>`:""}<div class="tiny muted">Як предмет / курс сприяє розвитку ключових компетентностей: уміння й ставлення. Клацніть пункт, щоб відредагувати; × вилучає пункт; «+ пункт» додає власний. ${fs.size>1?"Позначка галузі показує, з якого стандарту взято пункт (у документ не потрапляє). ":""}Порожні рядки в документ не потрапляють.</div>
-    <table class="frcomp"><thead><tr><th style="width:24%">Ключова компетентність</th><th>Уміння</th><th>Ставлення</th></tr></thead><tbody>
-    ${compRows().map((r,i)=>`<tr><td>${esc(r.k)}</td><td>${kpCell(i,"u",r)}</td><td>${kpCell(i,"s",r)}</td></tr>`).join("")}
+    ${kpWarnHTML(A)}
+    <div class="frkp"><button class="btn small" data-kpsug="all" title="Для порожніх клітинок «Як реалізується в програмі» підібрати теми й види діяльності програми">${ico("spark")}Запропонувати «Як реалізується в програмі»</button></div>
+    <table class="frcomp"><thead><tr><th style="width:18%">Ключова компетентність</th><th style="width:38%">Зі стандарту <span class="tiny muted" style="font-weight:400">— уміння й ставлення; робоча колонка, у програму не потрапляє</span></th><th>Як реалізується в програмі <span class="tiny muted" style="font-weight:400">— у програму</span></th></tr></thead><tbody>
+    ${compRows().map((r,i)=>`<tr><td>${esc(r.k)}</td><td>${kpCell(i,"u",r,A)}</td><td><textarea class="frta kpimpl" data-kpimpl="${i}" rows="3" placeholder="Теми й види діяльності програми, через які розвивається ця компетентність">${esc(r.impl)}</textarea>
+      ${lines(r.u).length?`<button class="linkbtn tiny" data-kpsug="${i}">${r.impl.trim()?"запропонувати ще раз (замінить текст)":"запропонувати"}</button>`:""}</td></tr>`).join("")}
     </tbody></table></div>`;
   const hasAssess = S.modules.some(m=>m.topics.some(t=>assessText(t.id)));
   $("#main").innerHTML = `<section class="panel frpanel"><h2>І. Вступна частина. Пояснювальна записка</h2>
@@ -2266,14 +2323,14 @@ function frameBlocks(){
     if(k==="concept"){ intro.push({h, kind, lines:L(k)}, galuz); continue; }
     if(k==="partner"){ if(L(k).length) intro.push({h, kind, lines:L(k)}); continue; }        // only when filled in
     if(k==="structure"){ const pr=F.principle ? [`Принцип побудови програми — ${F.principle}.`] : []; intro.push({h, kind, lines:[...pr, ...L(k)]}); continue; }
-    if(k==="comp"){ const rows=compRows().filter(r=>r.u.trim()||r.s.trim()); intro.push({h:"Компетентнісний потенціал", kind:"comp", rows}); continue; } intro.push({h, kind, lines:L(k)}); }
+    if(k==="comp"){ const rows=compRows().filter(r=>r.impl.trim()); intro.push({h:"Компетентнісний потенціал", kind:"comp", rows}); continue; } intro.push({h, kind, lines:L(k)}); }
   const fin=[]; for(const [k,h,,kind] of FR_FINAL){ fin.push({h, kind, lines: k==="sources" ? ukSort(L(k)) : L(k), assess: k==="assessNote" && F.assessTable!==false}); }
-  const any = [...FR_INTRO,...FR_FINAL].some(x=>x[1] && (F[x[0]]||"").trim()) || compRows().some(r=>r.u.trim()||r.s.trim());
+  const any = [...FR_INTRO,...FR_FINAL].some(x=>x[1] && (F[x[0]]||"").trim()) || compRows().some(r=>r.impl.trim());
   return {intro, fin, any};
 }
 function blockHTML(b){
   let h=`<h3>${esc(b.h)}</h3>`;
-  if(b.kind==="comp") return h + (b.rows.length?`<table><thead><tr><th style="width:24%">Ключова компетентність</th><th>Уміння</th><th>Ставлення</th></tr></thead><tbody>${b.rows.map(r=>`<tr><td>${esc(r.k)}</td><td>${lines(r.u).map(l=>`<p>${esc(l)}</p>`).join("")}</td><td>${lines(r.s).map(l=>`<p>${esc(l)}</p>`).join("")}</td></tr>`).join("")}</tbody></table>`:`<p class="e">не заповнено</p>`);
+  if(b.kind==="comp") return h + (b.rows.length?`<table><thead><tr><th style="width:28%">Ключова компетентність</th><th>Як реалізується в програмі</th></tr></thead><tbody>${b.rows.map(r=>`<tr><td>${esc(r.k)}</td><td>${lines(r.impl).map(l=>`<p>${esc(l)}</p>`).join("")}</td></tr>`).join("")}</tbody></table>`:`<p class="e">не заповнено</p>`);
   if(!b.lines.length) return b.assess ? h : h+`<p class="e">не заповнено</p>`;
   if(b.kind==="list") return h+`<ul>${b.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`;
   if(b.kind==="num") return h+`<ol>${b.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ol>`;
@@ -2920,7 +2977,7 @@ function exportXLSX(){
   XLSX.utils.book_append_sheet(wb, ws2, "Зміст і діяльність");
   // sheet: introductory and final parts
   { const FB=frameBlocks(); if(FB.any){ const aoaF=[["Частина","Розділ","Текст"]];
-      FB.intro.forEach(b=>{ if(b.kind==="comp") b.rows.forEach(r=>aoaF.push(["Вступна","Компетентнісний потенціал: "+r.k, ["Уміння: "+r.u, "Ставлення: "+r.s].join("\n")])); else aoaF.push(["Вступна", b.h, b.lines.join("\n")]); });
+      FB.intro.forEach(b=>{ if(b.kind==="comp") b.rows.forEach(r=>aoaF.push(["Вступна","Компетентнісний потенціал: "+r.k, r.impl])); else aoaF.push(["Вступна", b.h, b.lines.join("\n")]); });
       FB.fin.forEach(b=>aoaF.push(["Прикінцева", b.h, b.lines.join("\n")]));
       const wsF=XLSX.utils.aoa_to_sheet(aoaF); wsF["!cols"]=[{wch:12},{wch:45},{wch:110}]; XLSX.utils.book_append_sheet(wb, wsF, "Вступна і прикінцева"); } }
   // sheet 3: coverage
@@ -2964,12 +3021,12 @@ async function exportDOCX(){
   const FB=frameBlocks();
   const partH = t => new D.Paragraph({children:[RB(t,{bold:true})], alignment:D.AlignmentType.CENTER, spacing:{before:0,after:200}});
   const subH = t => new D.Paragraph({children:[RB(t,{bold:true})], spacing:{before:200,after:100}, keepNext:true, alignment:D.AlignmentType.JUSTIFIED});
-  const CW=[2300,3669,3669];
+  const CW=[2800,6838];
   const ccell=(children,i,head)=>new D.TableCell({children, width:{size:CW[i],type:D.WidthType.DXA}, shading: head?{fill:"E4EDF6",type:D.ShadingType.CLEAR,color:"auto"}:undefined, margins:{top:60,bottom:60,left:100,right:100}});
   const blockDocx = b => { const out=[];
     if(b.kind==="comp"){ if(!b.rows.length) return out; out.push(subH(b.h));
-      out.push(new D.Table({width:{size:PORT_W,type:D.WidthType.DXA}, columnWidths:CW, rows:[new D.TableRow({tableHeader:true, children:["Ключова компетентність","Уміння","Ставлення"].map((h,i)=>ccell([P([R(h,{bold:true})])],i,true))}),
-        ...b.rows.map(r=>new D.TableRow({children:[ccell([P([R(r.k)])],0), ccell((lines(r.u).length?lines(r.u):[""]).map(l=>P([R(l)])),1), ccell((lines(r.s).length?lines(r.s):[""]).map(l=>P([R(l)])),2)]}))]}));
+      out.push(new D.Table({width:{size:PORT_W,type:D.WidthType.DXA}, columnWidths:CW, rows:[new D.TableRow({tableHeader:true, children:["Ключова компетентність","Як реалізується в програмі"].map((h,i)=>ccell([P([R(h,{bold:true})])],i,true))}),
+        ...b.rows.map(r=>new D.TableRow({children:[ccell([P([R(r.k)])],0), ccell(lines(r.impl).map(l=>P([R(l)])),1)]}))]}));
       return out; }
     if(!b.lines.length && !(b.assess && aTable)) return out; out.push(subH(b.h));
     b.lines.forEach((l,i)=>out.push(PB([RB(b.kind==="list"?"– "+l : b.kind==="num"?`${i+1}. ${l}` : l)], {indent: b.kind==="p"?{firstLine:567}:{left:360}})));
@@ -3097,10 +3154,14 @@ document.addEventListener("click", async e=>{
   if((b=c("[data-kpdel]"))){ const [i,ck,j]=b.dataset.kpdel.split("|"); const L=lines(((S.frame.comp||{})[i]||{})[ck]); L.splice(+j,1); kpSet(i,ck,L); kpRerender(); return; }
   if((b=c("[data-kpadd]"))){ const [i,ck]=b.dataset.kpadd.split("|"); const L=lines(((S.frame.comp||{})[i]||{})[ck]); kpSet(i,ck,L.concat("новий пункт")); kpRerender();
     const el=document.querySelector(`[data-kpedit="${i}|${ck}|${L.length}"]`); if(el){ el.focus(); document.getSelection().selectAllChildren(el); } return; }
+  if((b=c("[data-kpsug]"))){ const A=progActs(); if(!A.length){ toast("У темах ще немає видів діяльності (крок 2)."); return; } const cmp=S.frame.comp=S.frame.comp||{}; let n=0;
+    const idx = b.dataset.kpsug==="all" ? KEY_COMP.map((_,i)=>i).filter(i=>lines((cmp[i]||{}).u||"").length && !((cmp[i]||{}).impl||"").trim()) : [+b.dataset.kpsug];
+    const SC=kpScores(A); for(const i of idx){ const t=kpSuggest(i,A,SC); if(t){ cmp[i]=cmp[i]||{}; cmp[i].impl=t; n++; } }
+    save(); kpRerender(); toast(n?`Запропоновано для ${n} компетентностей — перегляньте й доопрацюйте`:"Відповідних видів діяльності в темах не знайдено"); return; }
   if((b=c("[data-frkp]"))){ if(b.dataset.frkp==="all" && !armed(b)) return; const lv=$("#frKpLv").value; S.frame.kpLv=lv; const cmp=S.frame.comp=S.frame.comp||{}; let n=0;
     const fs=[...new Set(frFields().map(f=>f==="ІНО"?"МОВ":f))]; KEY_COMP.forEach((k,i)=>{ const u=[], st=[]; for(const f of fs){ const d=FIELDS.kp[f]?.[lv]?.[k]; if(d){ u.push(...d.u); st.push(...d.s); } }
-      const c0=cmp[i]=cmp[i]||{}; const uu=[...new Set(u)].join("\n"), ss=[...new Set(st)].join("\n");
-      if(uu && (b.dataset.frkp==="all" || !(c0.u||"").trim())){ c0.u=uu; n++; } if(ss && (b.dataset.frkp==="all" || !(c0.s||"").trim())){ c0.s=ss; n++; } });
+      const c0=cmp[i]=cmp[i]||{}; const uu=[...new Set([...u, ...st])].join("\n"); delete c0.s;
+      if(uu && (b.dataset.frkp==="all" || !(c0.u||"").trim())){ c0.u=uu; n++; } });
     save(); render(); toast(n?`Заповнено клітинок: ${n}`:"Порожніх клітинок, для яких є дані стандарту, немає"); return; }
   if((b=c("[data-frstd]"))){ const k=b.dataset.frstd; const L=stdInsert(k); if(!L.length){ toast("Для обраних галузей і рівня тексту немає"); return; }
     const have=lines(S.frame[k]||""); const add=L.filter(x=>!have.includes(x)); if(!add.length){ toast("Ці тексти вже додано"); return; }
@@ -3240,6 +3301,7 @@ document.addEventListener("focusout", e=>{ if(e.target.closest?.(".drawer.full [
   const dn=e.target.closest?.("[data-dxname]");
   if(dn && DOCX){ const [k,mi,ti]=dn.dataset.dxname.split("|"); const v=dn.textContent.replace(/\s+/g," ").trim(); const o = k==="m" ? DOCX.prog.mods[+mi] : DOCX.prog.mods[+mi]?.topics[+ti];
     if(o){ if(v && v!==o.name){ o.name=v; } else if(!v) dn.textContent=o.name; } return; }
+  if(e.target.matches?.("[data-kpimpl]")){ const i=e.target.dataset.kpimpl; const cmp=S.frame.comp=S.frame.comp||{}; cmp[i]=cmp[i]||{}; const v=e.target.value.split("\n").map(x=>x.trim()).filter(Boolean).join("\n"); if(v!==(cmp[i].impl||"")){ cmp[i].impl=v; save(); updateSteps(); } return; }
   const kp=e.target.closest?.("[data-kpedit]");
   if(kp){ const [i,ck,j]=kp.dataset.kpedit.split("|"); const L=lines(((S.frame.comp||{})[i]||{})[ck]); const v=kp.textContent.replace(/\s+/g," ").trim();
     if(v!==L[+j]){ if(v) L[+j]=v; else L.splice(+j,1); kpSet(i,ck,L); if(!v) setTimeout(kpRerender,0); } return; }
