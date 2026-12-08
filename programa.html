@@ -447,6 +447,18 @@ const inStemList=prev=>/:\s*$/.test(prev)||(/[;,]\s*$/.test(prev)&&/:\s*\S/.test
 const joinLines=txt=>{ const out=[]; for(const raw of String(txt||"").split("\n")){ const l=raw.trim(); if(!l) continue; const prev=out[out.length-1];
     if(out.length&&/^[a-zа-яіїєґ(,]/.test(l)&&(!/[.!?:;)»"]$/.test(prev)||inStemList(prev))) out[out.length-1]+=" "+l; else out.push(l); }
   return out.map(l=>l.replace(/\s+/g," ")); };
+/* «Досліджуємо» / «Дізнаємося:» + список пунктів з малої літери → дієслово дописується до кожного пункту */
+const STEM_END=/\s(?:для|та|і|й|на|з|із|зі|в|у|до|про|щодо|від|за|по|під|над|між|через|а|але|або|чи)$/i;
+function expandStems(txt){
+  const L=String(txt||"").split("\n").map(x=>x.trim()).filter(Boolean), out=[]; let stem=null, open=false;
+  const lc=x=>/^[a-zа-яіїєґ]/.test(x);
+  const items=i=>{ let n=0, op=false; for(let j=i+1;j<L.length&&lc(L[j]);j++){ if(!op) n++; op=!/[.;,!?]$/.test(L[j]); } return n; };
+  const isStem=(l,i)=>/^[А-ЯІЇЄҐA-Z]/.test(l)&&!/[.;,!?]$/.test(l)&&!STEM_END.test(l.replace(/\s*:$/,""))&&l.replace(/\s*:$/,"").split(/\s+/).length<=(/:$/.test(l)?6:3)&&l.length<=(/:$/.test(l)?70:40)&&items(i)>=2;
+  for(let i=0;i<L.length;i++){ const l=L[i];
+    if(isStem(l,i)){ stem=l.replace(/\s*:$/,""); open=false; continue; }
+    if(stem&&lc(l)){ if(open) out[out.length-1].t+=" "+l; else out.push({t:stem+" "+l,st:true}); open=!/[.;,!?]$/.test(l); continue; }
+    stem=null; open=false; out.push({t:l}); }
+  return out.map(x=>x.st?x.t.replace(/,$/,";"):x.t).join("\n"); }
 const splitActs=lines=>lines.flatMap(l=>l.split(/(?<=[.!?])\s+(?=[А-ЯІЇЄҐA-Z])/)).flatMap(l=>/:\s*\S/.test(l)?[l]:l.split(/;\s+/))
   .map(x=>x.trim().replace(/[;,]$/,"")).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1)+(/[.!?]$/.test(x)?"":"."));
 /* результати: кожен закінчується індексом у квадратних дужках; рядки «Група вмінь …» стають підписами груп */
@@ -541,7 +553,7 @@ function buildItems(p){
   for(const m of p.mods){
     if(many&&m.name) out.push({id:uid("s"),k:"sec",name:m.name});
     for(const t of m.topics){
-      const res=parseOutcomes(t.rows.map(r=>r[0]).filter(Boolean).join("\n")), cont=joinLines(t.rows.map(r=>r[1]).join("\n")), act=splitActs(joinLines(t.rows.map(r=>r[2]).join("\n")));
+      const res=parseOutcomes(t.rows.map(r=>r[0]).filter(Boolean).join("\n")), cont=joinLines(t.rows.map(r=>r[1]).join("\n")), act=splitActs(joinLines(expandStems(t.rows.map(r=>r[2]).join("\n"))));
       out.push({id:uid("t"),k:"topic",name:t.name||"Тема",orig:t.name||"",hours:t.hours||"",res:res.map(x=>L(x.t,true,x.g?{g:true}:{})),cont:cont.map(x=>L(x)),act:act.map(x=>L(x)),tools:"",kz:false,pr:false}); } }
   return out;
 }
