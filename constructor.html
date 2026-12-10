@@ -527,6 +527,54 @@ h3 .recbtn{width:28px;height:28px;margin-left:6px}
 .kpi.nosup .kpt{background:var(--warn-soft)}
 .kpwarn{margin:6px 0;padding:8px 10px;border-radius:6px;background:var(--warn-soft);font-size:13px}
 .frcomp textarea.kpimpl{width:100%;min-height:70px;font-size:13px}
+
+/* bottom navigation between steps */
+.stepnav{display:flex;justify-content:space-between;gap:10px;padding:4px 16px 28px}
+.stepnav:empty{display:none}
+/* small screens */
+@media (max-width:700px){
+  main{padding:10px}
+  .layout,.layout.narrow{grid-template-columns:minmax(0,1fr)}
+  header{position:static}
+  header .brand{display:none}
+  .hbar{gap:8px;padding:8px 10px}
+  header #title{font-size:16px;width:100%;min-width:0}
+  .hbar .btn{padding:5px 9px;font-size:13px}
+  .steps{position:sticky;top:0;z-index:20;background:var(--panel);padding:0 6px;box-shadow:0 2px 6px rgba(16,34,60,.08)}
+  .steps button{padding:10px 8px;white-space:nowrap}
+  .steps button:not([aria-selected="true"]):not(.active) {font-size:0}
+  .steps button:not([aria-selected="true"]):not(.active) .n{font-size:13px}
+  .panel{padding:12px}
+  .side{position:static;max-height:none}
+  .mwrap{max-height:70vh}
+  .mx th.vt{height:130px}
+  .mx th.vt div{max-height:120px}
+  .twrap{overflow:visible}
+  .prog thead{display:none}
+  table.prog{min-width:0}
+  .prog,.prog tbody,.prog tr,.prog td{display:block;width:100%}
+  .prog td{border-width:0 0 1px 0}
+  .prog td:nth-child(2)::before{content:"Пропонований зміст";display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+  .prog td:nth-child(3)::before{content:"Види навчальної діяльності";display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+  .acovbox,.preview,.frf,.asec{overflow-x:auto}
+  .frcomp,.frcomp tbody,.frcomp tr,.frcomp td{display:block;width:100%}
+  .frcomp thead{display:none}
+  .frcomp td:first-child{font-weight:700;background:var(--soft)}
+  .mbox{max-height:calc(100vh - 16px)}
+  .modal{padding:8px}
+  .srcpair{width:100%}.srcbtn{flex:1}
+  .stepnav{padding:4px 10px 24px}
+  .stepnav .btn{font-size:13px}
+}
+
+.hints{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;align-items:center}
+.hints>span{font-size:12px;color:var(--muted)}
+.hint{border:1px dashed var(--accent);background:transparent;color:var(--accent);border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer;min-height:28px}
+.hint:hover{background:var(--accent-soft,#e4edf6)}
+.todo{display:none;margin-top:4px;padding:4px 8px;border-radius:6px;background:var(--warn-soft);color:var(--warn);font-size:12.5px}
+.todo.on{display:block}
+textarea.hastodo{border-color:var(--warn)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--warn) 25%,transparent)}
+mark.todo-m{background:var(--warn-soft);color:var(--warn);font-weight:700;padding:0 3px;border-radius:3px}
 </style>
 </head>
 <body>
@@ -569,6 +617,7 @@ h3 .recbtn{width:28px;height:28px;margin-left:6px}
   </nav>
 </header>
 <main id="main"></main>
+<nav class="stepnav" id="stepnav" aria-label="Перехід між кроками"></nav>
 </div>
 
 <input type="file" id="fileJson" accept=".json,application/json" hidden>
@@ -928,11 +977,15 @@ function stepProgress(){
   const f3=t3.filter(t=>{ const a=(S.assess||{})[t.id]; return a && ((a.f||[]).length || Object.values(a.s||{}).some(l=>l.length)); }).length;
   out[3]={d:f3, t:t3.length, tip:`Тем із запланованим оцінюванням: ${f3} з ${t3.length}`};
   const F=S.frame||{}; const keys=["aim","tasks","values","structure","org","strategy","methods","assessNote","resources","sources"];
-  const f4=keys.filter(k=>(F[k]||"").trim()).length + (Object.values(F.comp||{}).some(x=>(x.impl||"").trim())?1:0);
+  const f4=keys.filter(k=>(F[k]||"").trim() && !(F[k]||"").includes(TODO)).length + (Object.values(F.comp||{}).some(x=>(x.impl||"").trim())?1:0);
   const f4m=f4+(metaFilled()?1:0);
   out[4]={d:f4m, t:keys.length+2, tip:`Заповнено розділів вступної і прикінцевої частин (разом із реквізитами): ${f4m} з ${keys.length+2}`};
   return out; }
-function updateSteps(){ let P; try{ P=stepProgress(); }catch(e){ return; }
+const STEP_NAMES=["","Орієнтири й теми","Зміст і види діяльності","Планування оцінювання","Вступна і прикінцева частини","Перегляд програми"];
+function stepNavHTML(){ const st=S.ui.step||1;
+  return `${st>1?`<button class="btn" data-goto="${st-1}" data-navtop="1">← ${esc(STEP_NAMES[st-1])}</button>`:"<span></span>"}
+    ${st<5?`<button class="btn primary" data-goto="${st+1}" data-navtop="1">Далі: ${esc(STEP_NAMES[st+1])} →</button>`:`<button class="btn primary" data-act="docx">Експортувати в Word</button>`}`; }
+function updateSteps(){ const nv=document.getElementById("stepnav"); if(nv) nv.innerHTML=stepNavHTML(); let P; try{ P=stepProgress(); }catch(e){ return; }
   document.querySelectorAll(".steps button[data-step]").forEach(b=>{ const k=+b.dataset.step, x=P[k]; let sp=b.querySelector(".sp"); const n=b.querySelector(".n");
     if(!x || !x.t){ if(sp) sp.remove(); b.classList.remove("done"); if(n) n.textContent=k; b.title=""; return; }
     const done=x.d>=x.t; if(sp) sp.remove();
@@ -940,6 +993,7 @@ function updateSteps(){ let P; try{ P=stepProgress(); }catch(e){ return; }
 function render(){
   $("#title").value = S.title;
   document.querySelectorAll(".steps button").forEach(b=>b.setAttribute("aria-selected", String(+b.dataset.step===S.ui.step)));
+  if(window.innerWidth<=700) document.querySelector('.steps button[aria-selected="true"]')?.scrollIntoView({inline:"center",block:"nearest"});
   if(S.ui.step===1) renderStep1(); else if(S.ui.step===2) renderStep2(); else if(S.ui.step===3) renderAssess(); else if(S.ui.step===4) renderFrame(); else renderStep3();
   updateSteps();
 }
@@ -2169,7 +2223,7 @@ const FR_INTRO = [
   ["tasks","Завдання","Через завдання конкретизуються способи досягнення мети та можливості предмета / курсу для досягнення результатів, визначених Державним стандартом. Одне завдання в рядку.","list"],
   ["values","Ціннісні орієнтири та принципи, на яких ґрунтується програма","Ціннісні орієнтири Державного стандарту базової середньої освіти, на яких ґрунтуються мета й завдання; дидактичні засади реалізації програми.","p"],
   ["comp"],
-  ["structure","Структура курсу","Змістові лінії, модулі й теми, навчальне навантаження, варіанти розподілу годин.","p"],
+  ["structure","Структура курсу","Змістові лінії, модулі й теми, принцип побудови та логіка послідовності.","p"],
   ["org","Способи реалізації програми та особливості організації освітнього процесу","Як можна реалізувати програму (послідовність тем, інтеграція, проєкти, поділ на групи, вимоги до обладнання, дистанційне чи змішане навчання тощо).","p"]];
 const FR_FINAL = [
   ["strategy","Стратегія та методичні підходи до спільної діяльності вчителя / вчительки й учнівства","Як учитель / учителька й учні разом досягають очікуваних результатів навчання.","p"],
@@ -2270,6 +2324,52 @@ function metaFormHTML(fs){
 }
 function metaRerender(){ const el=$("#metaForm"); if(!el) return; el.outerHTML=metaFormHTML(new Set(frFields())); document.querySelectorAll("#metaForm [data-ind]").forEach(x=>x.indeterminate=true); if(METAD) $("#metaForm h3")?.remove(); }
 function goMeta(){ S.ui.step=4; save(); render(); window.scrollTo(0,0); const el=$("#metaForm"); if(el){ el.scrollIntoView({block:"start"}); window.scrollBy(0,-120); const f=el.querySelector(".mrow.miss input"); if(f) f.focus({preventScroll:true}); } }
+/* «Почати з:» — sentence starters for step 4; «…» must be replaced by the author (the section isn't counted as filled while it has «…») */
+const TODO="…";
+const FR_STARTS = {
+  concept:[["Задум курсу","Курс побудовано довкола ідеї …: учні … ."],
+    ["Значення предмета","Навчальний предмет / інтегрований курс «…» важливий у системі загальної середньої освіти, оскільки … ."],
+    ["Відповідь на виклики","Програма відповідає на потребу … (суспільства, учнів, громади, ринку праці): … ."],
+    ["Особливість підходу","Відмінність програми від інших полягає в тому, що … ."],
+    ["Наступність","Програма спирається на результати, досягнуті учнями в …, і готує їх до … ."]],
+  aim:[["Мета предмета","Метою навчального предмета / інтегрованого курсу «…» є … ."],
+    ["Узгодженість зі стандартом","Мета узгоджена з метою … освітньої галузі Державного стандарту, зокрема в частині … ."],
+    ["Очікуваний результат","Наприкінці навчання учні зможуть … ."]],
+  tasks:[["Сформувати вміння","Сформувати в учнів уміння …, потрібні для … ."],
+    ["Розвинути здатність","Розвинути здатність … через … (проєктну, дослідницьку, командну діяльність)."],
+    ["Створити умови","Створити умови для … (роботи з реальними даними, практичних проб, співпраці з партнерами)."],
+    ["Виховувати ставлення","Виховувати відповідальне ставлення до … ."]],
+  values:[["Принципи навчання","Програма ґрунтується на принципах … (дитиноцентризму, діяльнісного підходу, наступності, інтеграції)."],
+    ["Дидактичні засади","Реалізація програми передбачає навчання через діяльність: учні … ."],
+    ["Цінності галузі","Особливу увагу приділено цінностям …, які формуються через … ."]],
+  structure:[["Змістові лінії","Зміст програми структуровано за змістовими лініями: … ."],
+    ["Модулі й теми","Програма складається з … модулів (тем): … ."],
+    ["Логіка послідовності","Послідовність тем зумовлена тим, що … : спершу учні …, далі … ."],
+    ["Варіативність","Порядок вивчення тем … можна змінювати, якщо … ."]],
+  org:[["Діяльнісні методики","У темі «…» доцільно застосовувати … (проблемне чи дослідницьке навчання, кейс, квест, симуляцію, проєкт), щоб … ."],
+    ["Структура уроку","Типовий урок починається з …, далі учні …, а завершується рефлексією."],
+    ["Форми роботи","Програма передбачає поєднання індивідуальної, парної й групової роботи, зокрема … ."],
+    ["Зміна порядку тем","Порядок тем можна змінити: …, якщо …; логічну послідовність досягнення результатів при цьому слід зберегти."],
+    ["Інтеграція тем","Теми «…» і «…» доцільно вивчати інтегровано, щоб … ."],
+    ["Практична робота","Практичні роботи передбачено в темах …; під час них учні … ."],
+    ["Дистанційне навчання","У разі дистанційного чи змішаного навчання синхронні заняття доцільно проводити в …, а матеріали й асинхронні завдання розміщувати в …; зворотний зв’язок учні отримують … ."]],
+  strategy:[["Роль учителя","Учитель / учителька виступає … (фасилітатором, наставником, консультантом): … ."],
+    ["Роль учнів","Учні … (обирають завдання, ставлять запитання, планують роботу, оцінюють власний поступ)."],
+    ["Спільне планування","На початку теми вчитель і учні разом … (визначають мету, критерії успіху, формат продукту)."],
+    ["Зворотний зв’язок","Зворотний зв’язок надається … (усно, письмово, за критеріями), щоб … ."]],
+  methods:[["Специфічні методи","Для досягнення результатів … доцільно використовувати … ."],
+    ["Технології навчання","Програма передбачає використання технологій … (проєктного навчання, перевернутого класу, STEM-навчання), зокрема … ."],
+    ["Цифрові інструменти","Цифрові інструменти (…) використовуються для … ."],
+    ["Диференціація","Для учнів з різним рівнем підготовки передбачено … (різнорівневі завдання, підтримку, завдання-виклики)."]],
+  assessNote:[["Формувальне оцінювання","Формувальне оцінювання здійснюється через …, щоб учні … ."],
+    ["Самооцінювання й взаємооцінювання","Учні регулярно оцінюють власний поступ і роботи однокласників за … (чек-листом, критеріями, Я-орієнтирами)."],
+    ["Критерії успіху","Критерії успіху учні бачать до початку роботи: … ."],
+    ["Командна робота","У командній роботі оцінюється і спільний результат, і особистий внесок, який видно з … ."]],
+  resources:[["Середовища й сервіси","… (середовища, сервіси, платформи) — для … ."],
+    ["Обладнання","Обладнання: … ."],
+    ["Безкоштовні інструменти","Безкоштовні й відкриті інструменти: … ."],
+    ["Навчальні матеріали","Посібники й навчальні матеріали: … ."]]
+};
 function renderFrame(){
   const F=S.frame=S.frame||{}; const fs=new Set(frFields());
   const cov = stdCoverage();
@@ -2277,7 +2377,9 @@ function renderFrame(){
     return `<div class="frf"><label for="fr_${key}"><b>${esc(label)}</b></label><div class="tiny muted">${esc(hint)}</div>
       ${key==="partner"?(cov?`<div class="tiny" style="margin:4px 0">${cov.miss.length?`<b style="color:var(--warn)">Програма охоплює ${cov.k} з ${cov.n} обов’язкових результатів (орієнтирів) ${esc(cov.sets.join(", "))}</b> — розділ потрібен. <button class="linkbtn tiny" data-frpartner="1">Вставити шаблон із переліком орієнтирів поза програмою</button>`:`<span style="color:var(--ok)">Програма охоплює всі ${cov.n} обов’язкових результатів (орієнтирів) ${esc(cov.sets.join(", "))} — розділ можна лишити порожнім.</span>`}</div>`:""):""}
       ${key==="structure"?`<div class="tiny" style="margin:4px 0 6px">Принцип побудови програми: ${["лінійний","концентричний"].map(v=>`<label style="margin-right:12px"><input type="radio" name="frPrinciple" value="${v}" ${(S.frame.principle||"")===v?"checked":""}> ${v}</label>`).join("")}<label><input type="radio" name="frPrinciple" value="" ${!S.frame.principle?"checked":""}> не зазначати</label></div>`:""}
-      <textarea id="fr_${key}" class="frta" data-fr="${key}" rows="3" placeholder="${kind==="p"?"Текст абзацами, кожен абзац з нового рядка":"По одному в рядку"}">${esc(F[key]||"")}</textarea>
+      ${FR_STARTS[key]?`<div class="hints"><span>Почати з:</span>${FR_STARTS[key].map(([l,t],i)=>`<button class="hint" data-frstart="${key}|${i}" title="${esc(t)}">${esc(l)}</button>`).join("")}</div>`:""}
+      <textarea id="fr_${key}" class="frta${(F[key]||"").includes(TODO)?" hastodo":""}" data-fr="${key}" rows="3" placeholder="${kind==="p"?"Текст абзацами, кожен абзац з нового рядка":"По одному в рядку"}">${esc(F[key]||"")}</textarea>
+      <div class="todo ${(F[key]||"").includes(TODO)?"on":""}">Замініть «…» своїм текстом — без цього розділ не вважається заповненим.</div>
       ${key==="structure"?`<button class="btn small ghost" data-frstruct="1" style="margin-top:4px">Додати перелік модулів і тем</button>`:""}
       ${STDBTN[key]?`<button class="btn small ghost" data-frstd="${key}" style="margin-top:4px" title="Точний текст: ${esc(STD_LV_NAME[frLv()])}">${STDBTN[key]}</button>`:""}
       ${key==="sources"?`<button class="btn small ghost" data-frsort="1" style="margin-top:4px">Упорядкувати за алфавітом</button>`:""}</div>`; };
@@ -2322,19 +2424,19 @@ function frameBlocks(){
   for(const [k,h,,kind] of FR_INTRO){
     if(k==="concept"){ intro.push({h, kind, lines:L(k)}, galuz); continue; }
     if(k==="partner"){ if(L(k).length) intro.push({h, kind, lines:L(k)}); continue; }        // only when filled in
-    if(k==="structure"){ const pr=F.principle ? [`Принцип побудови програми — ${F.principle}.`] : []; intro.push({h, kind, lines:[...pr, ...L(k)]}); continue; }
+    if(k==="structure"){ intro.push({h, kind, lines:L(k)}); continue; }
     if(k==="comp"){ const rows=compRows().filter(r=>r.impl.trim()); intro.push({h:"Компетентнісний потенціал", kind:"comp", rows}); continue; } intro.push({h, kind, lines:L(k)}); }
   const fin=[]; for(const [k,h,,kind] of FR_FINAL){ fin.push({h, kind, lines: k==="sources" ? ukSort(L(k)) : L(k), assess: k==="assessNote" && F.assessTable!==false}); }
   const any = [...FR_INTRO,...FR_FINAL].some(x=>x[1] && (F[x[0]]||"").trim()) || compRows().some(r=>r.impl.trim());
   return {intro, fin, any};
 }
 function blockHTML(b){
-  let h=`<h3>${esc(b.h)}</h3>`;
-  if(b.kind==="comp") return h + (b.rows.length?`<table><thead><tr><th style="width:28%">Ключова компетентність</th><th>Як реалізується в програмі</th></tr></thead><tbody>${b.rows.map(r=>`<tr><td>${esc(r.k)}</td><td>${lines(r.impl).map(l=>`<p>${esc(l)}</p>`).join("")}</td></tr>`).join("")}</tbody></table>`:`<p class="e">не заповнено</p>`);
+  let h=`<h3>${esc(b.h)}</h3>`; const E=t=>esc(t).replace(/…/g,'<mark class="todo-m" title="Замініть «…» своїм текстом">…</mark>');
+  if(b.kind==="comp") return h + (b.rows.length?`<table><thead><tr><th style="width:28%">Ключова компетентність</th><th>Як реалізується в програмі</th></tr></thead><tbody>${b.rows.map(r=>`<tr><td>${esc(r.k)}</td><td>${lines(r.impl).map(l=>`<p>${E(l)}</p>`).join("")}</td></tr>`).join("")}</tbody></table>`:`<p class="e">не заповнено</p>`);
   if(!b.lines.length) return b.assess ? h : h+`<p class="e">не заповнено</p>`;
-  if(b.kind==="list") return h+`<ul>${b.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ul>`;
-  if(b.kind==="num") return h+`<ol>${b.lines.map(l=>`<li>${esc(l)}</li>`).join("")}</ol>`;
-  return h+b.lines.map(l=>`<p>${esc(l)}</p>`).join("");
+  if(b.kind==="list") return h+`<ul>${b.lines.map(l=>`<li>${E(l)}</li>`).join("")}</ul>`;
+  if(b.kind==="num") return h+`<ol>${b.lines.map(l=>`<li>${E(l)}</li>`).join("")}</ol>`;
+  return h+b.lines.map(l=>`<p>${E(l)}</p>`).join("");
 }
 /* ---------- programme details (реквізити): title, field, author, grades, volume, status, profiles ---------- */
 const META_STATUS = ["Обовʼязковий профільний освітній компонент","Вибірковий профільний освітній компонент","Обовʼязковий непрофільний освітній компонент","Вибірковий непрофільний освітній компонент"];
@@ -3106,7 +3208,7 @@ document.addEventListener("click", async e=>{
   if(c("[data-hidehints]")){ S.ui.noHints=true; save(); document.querySelector(".hintbar")?.remove(); toast("Підказки сховано. Повернути їх можна в меню «Проєкт»."); return; }
   if(c("[data-open-load]")) return openLoad();
   if((b=c("[data-start]"))){ const k=b.dataset.start; if(k==="load") openLoad(); else if(k==="docx") $("#fileDocx").click(); else $("#fileJson").click(); return; }
-  if((b=c("[data-goto]"))){ S.ui.step=+b.dataset.goto; if(b.dataset.pickfrom){ S.ui.active=b.dataset.pickfrom; S.ui.view="topic"; } if(b.dataset.filterGo){ S.ui.filter=b.dataset.filterGo; } save(); render(); window.scrollTo(0,0); return; }
+  if((b=c("[data-goto]"))){ if(b.dataset.navtop) setTimeout(()=>window.scrollTo(0,0),0); S.ui.step=+b.dataset.goto; if(b.dataset.pickfrom){ S.ui.active=b.dataset.pickfrom; S.ui.view="topic"; } if(b.dataset.filterGo){ S.ui.filter=b.dataset.filterGo; } save(); render(); window.scrollTo(0,0); return; }
   // step 1: coverage filters
   if((b=c("[data-filter]"))){ S.ui.filter=b.dataset.filter; if(b.dataset.filter==="all") S.ui.group=""; save(); render(); return; }
   if((b=c("[data-group]"))){ S.ui.group = S.ui.group===b.dataset.group ? "" : b.dataset.group; save(); render(); return; }
@@ -3166,6 +3268,10 @@ document.addEventListener("click", async e=>{
   if((b=c("[data-frstd]"))){ const k=b.dataset.frstd; const L=stdInsert(k); if(!L.length){ toast("Для обраних галузей і рівня тексту немає"); return; }
     const have=lines(S.frame[k]||""); const add=L.filter(x=>!have.includes(x)); if(!add.length){ toast("Ці тексти вже додано"); return; }
     S.frame[k]=have.concat(add).join("\n"); save(); const y=window.scrollY; renderFrame(); window.scrollTo(0,y); toast(`Додано: ${add.length} (${STD_LV_NAME[frLv()]})`); return; }
+  if((b=c("[data-frstart]"))){ const [key,i]=b.dataset.frstart.split("|"); const txt=FR_STARTS[key][+i][1]; const ta=$("#fr_"+key);
+    const cur=(S.frame[key]||"").replace(/\s+$/,""); S.frame[key]=(cur?cur+"\n":"")+txt; save();
+    if(ta){ ta.value=S.frame[key]; autosize(ta); ta.classList.add("hastodo"); ta.parentNode.querySelector(".todo")?.classList.add("on"); const at=cur?cur.length+1:0; const p=ta.value.indexOf(TODO,at); ta.focus(); if(p>=0) ta.setSelectionRange(p,p+1); }
+    updateSteps(); return; }
   if(c("[data-frsort]")){ S.frame.sources=ukSort(lines(S.frame.sources||"")).join("\n"); save(); renderFrame(); toast("Джерела впорядковано за алфавітом"); return; }
   if(c("[data-frpartner]")){ const cov=stdCoverage(); if(!cov) return; const fs=frFields().map(f=>"«"+fieldName(f)+"»").join(", ");
     const txt=`Програма реалізує частину обов’язкових результатів навчання (орієнтирів для оцінювання) ${frFields().length>1?"освітніх галузей":"освітньої галузі"} ${fs}: ${cov.k} з ${cov.n}. У поєднанні з модельною навчальною програмою «___» вона охоплює всі обов’язкові результати навчання ${frFields().length>1?"цих галузей":"цієї галузі"}.\nОрієнтири для оцінювання, які реалізуються в іншій програмі: ${cov.miss.join(", ")}.`;
@@ -3237,7 +3343,13 @@ document.addEventListener("change", e=>{
   if(t.id==="activeSel"){ S.ui.active=t.value; save(); render(); return; }
   if(t.id==="fSel"){ S.ui.filter=t.value; save(); render(); return; }
   if(t.id==="gSel"){ S.ui.group=t.value; save(); render(); return; }
-  if(t.name==="frPrinciple"){ S.frame.principle=t.value; save(); return; }
+  if(t.name==="frPrinciple"){ S.frame.principle=t.value;
+    const PR={"лінійний":"Програму побудовано за лінійним принципом, тобто кожна наступна тема продовжує й поглиблює попередню без повернення до вже вивченого матеріалу; … .",
+              "концентричний":"Програму побудовано за концентричним принципом, тобто ключові поняття й уміння вивчаються кілька разів, щоразу на вищому рівні складності й узагальнення; … ."};
+    const L=(S.frame.structure||"").split("\n").filter(l=>!/^Програму побудовано за (лінійним|концентричним) принципом/.test(l.trim()));
+    if(PR[t.value]) L.unshift(PR[t.value]); S.frame.structure=L.join("\n").replace(/^\n+|\n+$/g,""); save();
+    const ta=$("#fr_structure"); if(ta){ ta.value=S.frame.structure; autosize(ta); const on=ta.value.includes(TODO); ta.classList.toggle("hastodo",on); ta.parentNode.querySelector(".todo")?.classList.toggle("on",on); if(PR[t.value]){ const p=ta.value.indexOf(TODO); ta.focus(); if(p>=0) ta.setSelectionRange(p,p+1); } }
+    updateSteps(); return; }
   if(t.matches("[data-frfield]")){ S.frame.fields=[...document.querySelectorAll("[data-frfield]:checked")].map(x=>x.dataset.frfield); save(); if(S.ui.step===4) metaRerender(); return; }
   if(t.closest?.("#metaForm")){ const M=meta();
     if(t.dataset.mg){ const g=+t.dataset.mg; M.grades = t.checked ? [...new Set([...M.grades,g])].sort((a,b)=>a-b) : M.grades.filter(x=>x!==g); if(!metaSenior(M)){ M.status=[]; M.profiles=[]; delete M.profOther; } }
@@ -3288,7 +3400,7 @@ document.addEventListener("input", e=>{
   if(t.matches("[data-mname]")){ S.modules.find(m=>m.id===t.dataset.mname).name=t.value; save(); return; }
   if(t.matches("[data-tname]")){ for(const m of S.modules){ const x=m.topics.find(x=>x.id===t.dataset.tname); if(x) x.name=t.value; } const th=document.querySelector(`th[data-th="${t.dataset.tname}"]`); if(th){ const tt=topicById(t.dataset.tname); th.title=tt.num+" "+tt.name; th.innerHTML=`<div><b>${tt.num}</b> ${esc(tt.name)}</div>`; } save(); return; }
   if(t.id==="q"){ S.ui.q=t.value; clearTimeout(qTimer); qTimer=setTimeout(()=>{ const pos=t.selectionStart; render(); const q=$("#q"); q.focus(); q.setSelectionRange(pos,pos); }, 250); return; }
-  if(t.matches("[data-fr]")){ S.frame[t.dataset.fr]=t.value; save(); autosize(t); return; }
+  if(t.matches("[data-fr]")){ S.frame[t.dataset.fr]=t.value; save(); autosize(t); const td=t.parentNode.querySelector(".todo"); const on=t.value.includes(TODO); if(td) td.classList.toggle("on",on); t.classList.toggle("hastodo",on); updateSteps(); return; }
   if(t.matches("[data-comp]")){ const c=S.frame.comp=S.frame.comp||{}; const i=t.dataset.comp; c[i]=c[i]||{}; c[i][t.dataset.ck]=t.value; save(); autosize(t); return; }
   if(t.matches("[data-uxtext]")){ const u=findRow(t.dataset.ur)?.ux?.find(x=>x.id===t.dataset.uxtext); if(u){ u.t=t.value; save(); } autosize(t); return; }
   if(t.matches(".prog textarea")){ const r=findRow(t.dataset.r); if(r){
