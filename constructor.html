@@ -537,6 +537,8 @@ h3 .recbtn{width:28px;height:28px;margin-left:6px}
   .layout,.layout.narrow{grid-template-columns:minmax(0,1fr)}
   header{position:static}
   header .brand{display:none}
+  header .saved{font-size:0}
+  header #title{flex:1 1 60%}
   .hbar{gap:8px;padding:8px 10px}
   header #title{font-size:16px;width:100%;min-width:0}
   .hbar .btn{padding:5px 9px;font-size:13px}
@@ -575,6 +577,68 @@ h3 .recbtn{width:28px;height:28px;margin-left:6px}
 .todo.on{display:block}
 textarea.hastodo{border-color:var(--warn)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--warn) 25%,transparent)}
 mark.todo-m{background:var(--warn-soft);color:var(--warn);font-weight:700;padding:0 3px;border-radius:3px}
+
+/* lighter shell: one-row header, steps as a line of dots */
+header .hbar{gap:12px;padding:8px 16px;min-height:52px}
+header #title{flex:1;min-width:120px;font-size:17px;font-weight:700}
+header .saved{white-space:nowrap}
+header .saved::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#5fd08a;margin-right:6px;vertical-align:1px}
+header .hbar .btn.primary{background:#fff;color:var(--hdr);border-color:#fff;font-weight:700}
+header .hbar .btn.icon{width:36px;padding:0;text-align:center;font-size:18px;line-height:1}
+header .hbar .pop button#btnLoad{font-weight:600}
+.steps{align-items:center;gap:0;padding:6px 16px}
+.steps button[data-step]{font-size:0;padding:6px 4px;border-bottom:0;display:flex;align-items:center}
+.steps button[data-step] .n{font-size:12px;margin:0;width:26px;height:26px;border:2px solid var(--line);background:var(--panel);box-sizing:border-box}
+.steps button[data-step][aria-selected="true"]{font-size:14px;color:var(--accent)}
+.steps button[data-step][aria-selected="true"] .n{margin-right:8px;border-color:var(--accent);background:var(--accent);color:var(--accent-ink,#fff)}
+.steps button[data-step].done .n{border-color:transparent}
+.steps button[data-step]+button[data-step]::before{content:"";display:block;width:34px;height:2px;background:var(--line);margin-right:6px}
+.steps .stepsp{flex:1}
+.steps .helpbtn{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--accent);font-weight:700;cursor:pointer}
+.steps .helpbtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink,#fff);border-color:var(--accent)}
+
+.workhd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}
+.workhd .tsel{font:inherit;font-size:15px;font-weight:700;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);max-width:420px}
+.workhd input[type=search]{height:32px;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:inherit;font-size:13px;width:240px;max-width:100%}
+.topic[data-topic]{cursor:pointer}
+
+/* steps 2–3: one topic at a time */
+.onecol{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.tbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tbar .tsel,.workhd .tsel{font:inherit;font-size:15px;font-weight:700;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);max-width:min(560px,100%)}
+.btn.icon{min-width:36px;padding-left:0;padding-right:0;text-align:center;font-size:18px;line-height:1}
+.ocitem.ochide{display:none}
+.ocmore{margin:4px 0 0 2px}
+.sugt{display:block;margin-top:6px;color:var(--accent)}
+.ocmore{color:var(--accent)}
+.lkbtn{border:1px solid var(--line);background:var(--panel);border-radius:6px;font-size:11.5px;padding:1px 7px;color:var(--accent);cursor:pointer}
+.lkbtn.need{border:1px dashed var(--warn);color:var(--warn)}
+@media (min-width:701px){
+  table.prog{min-width:0;width:100%}
+  .prog thead{display:none}
+  .prog tbody{display:block}
+  .prog tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
+  .prog td{display:block;width:auto;border-width:0 0 1px 0}
+  .prog td.oc{grid-column:1/-1}
+  .prog td.oc::before{content:"Очікувані результати навчання";display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px}
+  .prog td:nth-child(2)::before{content:"Пропонований зміст";display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px}
+  .prog td:nth-child(3)::before{content:"Види навчальної діяльності";display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;margin-bottom:6px}
+}
+
+/* step 4: accordion */
+details.acc{border-top:1px solid var(--line)}
+details.acc>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:11px 4px;cursor:pointer;font-weight:600;font-size:14.5px}
+details.acc>summary::-webkit-details-marker{display:none}
+details.acc>summary::after{content:"▾";margin-left:auto;color:var(--muted)}
+details.acc[open]>summary::after{content:"▴"}
+details.acc[open]>summary{color:var(--accent)}
+.accmk{width:22px;text-align:center;font-weight:800}
+.accmk.s-ok{color:var(--ok)}.accmk.s-todo{color:var(--warn)}.accmk.s-none{color:var(--muted);font-weight:400}
+.accb{padding:0 4px 14px 34px}
+.accb>.frf{margin:0}
+.acchide{display:none}
+.accprog{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-size:13px;color:var(--muted)}
+.accbar{width:220px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.accbar i{display:block;height:100%;background:var(--ok)}
 </style>
 </head>
 <body>
@@ -582,28 +646,26 @@ mark.todo-m{background:var(--warn-soft);color:var(--warn);font-weight:700;paddin
 <div class="app">
 <header>
   <div class="hbar">
-    <span class="brand">Модельна навчальна програма</span>
     <input id="title" aria-label="Назва програми" spellcheck="false">
+    <span class="saved" id="saved"></span>
     <div class="hactions">
-      <span class="saved" id="saved"></span>
-      <details class="menu" id="mProj"><summary class="btn">Проєкт ▾</summary>
+      <button class="btn" id="btnRef">Довідники</button>
+      <details class="menu" id="mExp"><summary class="btn primary">Експорт ▾</summary>
         <div class="pop">
-          <button data-act="meta">Реквізити програми (крок 4)</button>
-          <button data-act="savejson">Зберегти файл проєкту (.json)</button>
-          <button data-act="openjson">Відкрити файл проєкту…</button>
-          <button data-act="docximp">Імпортувати програму з Word (.docx)…</button>
-          <button data-act="hints">Показати / сховати підказки</button>
-          <button data-act="newproj" id="btnNew">Почати нову програму</button>
-          <div class="note">Робота автоматично зберігається в цьому браузері. Щоб перенести її на інший пристрій чи передати співавтору, збережіть файл проєкту.</div>
+          <button data-act="docx">Документ Word (.docx): програма</button>
+          <button data-act="xlsx">Таблиця Excel (.xlsx): розподіл і зміст</button>
+          <div class="note" id="dlNote" hidden>Якщо файл не завантажується, відкрийте конструктор на окремій сторінці артефакту в claude.ai.</div>
         </div>
       </details>
-      <button class="btn" id="btnLoad">Завантажити орієнтири</button>
-      <button class="btn" id="btnRef">Довідники</button>
-      <details class="menu" id="mExp"><summary class="btn">Експорт ▾</summary>
+      <details class="menu" id="mProj"><summary class="btn icon" aria-label="Меню проєкту" title="Проєкт: орієнтири, реквізити, файли">⋯</summary>
         <div class="pop">
-          <button data-act="xlsx">Таблиця Excel (.xlsx): розподіл і зміст</button>
-          <button data-act="docx">Документ Word (.docx): таблиці за темами</button>
-          <div class="note" id="dlNote" hidden>Якщо файл не завантажується, відкрийте конструктор на окремій сторінці артефакту в claude.ai.</div>
+          <button id="btnLoad">Завантажити орієнтири…</button>
+          <button data-act="docximp">Імпортувати програму з Word (.docx)…</button>
+          <button data-act="meta">Реквізити програми</button>
+          <button data-act="savejson">Зберегти файл проєкту (.json)</button>
+          <button data-act="openjson">Відкрити файл проєкту…</button>
+          <button data-act="newproj" id="btnNew">Почати нову програму</button>
+          <div class="note">Робота автоматично зберігається в цьому браузері. Щоб перенести її на інший пристрій чи передати співавторам, збережіть файл проєкту.</div>
         </div>
       </details>
     </div>
@@ -614,6 +676,8 @@ mark.todo-m{background:var(--warn-soft);color:var(--warn);font-weight:700;paddin
     <button role="tab" data-step="3"><span class="n">3</span>Планування оцінювання</button>
     <button role="tab" data-step="4"><span class="n">4</span>Вступна і прикінцева частини</button>
     <button role="tab" data-step="5"><span class="n">5</span>Перегляд програми</button>
+    <span class="stepsp"></span>
+    <button class="helpbtn" data-help="1" aria-label="Підказка до кроку" title="Підказка до кроку">?</button>
   </nav>
 </header>
 <main id="main"></main>
@@ -983,6 +1047,9 @@ function stepProgress(){
   return out; }
 const STEP_NAMES=["","Орієнтири й теми","Зміст і види діяльності","Планування оцінювання","Вступна і прикінцева частини","Перегляд програми"];
 function stepNavHTML(){ const st=S.ui.step||1;
+  if(st===2||st===3){ const k=st===2?"t2":"t3", T=allTopics(), i=T.findIndex(t=>t.id===S.ui[k]);
+    if(i>=0 && i<T.length-1){ const nx=T[i+1]; return `<button class="btn" data-goto="${st-1}" data-navtop="1">← ${esc(STEP_NAMES[st-1])}</button>
+      <span style="display:flex;gap:8px;align-items:center"><button class="btn ghost" data-goto="${st+1}" data-navtop="1">до кроку ${st+1}</button><button class="btn primary" data-tnext="${k}">Наступна тема: ${nx.num} ${esc(short(nx.name,40))} →</button></span>`; } }
   return `${st>1?`<button class="btn" data-goto="${st-1}" data-navtop="1">← ${esc(STEP_NAMES[st-1])}</button>`:"<span></span>"}
     ${st<5?`<button class="btn primary" data-goto="${st+1}" data-navtop="1">Далі: ${esc(STEP_NAMES[st+1])} →</button>`:`<button class="btn primary" data-act="docx">Експортувати в Word</button>`}`; }
 function updateSteps(){ const nv=document.getElementById("stepnav"); if(nv) nv.innerHTML=stepNavHTML(); let P; try{ P=stepProgress(); }catch(e){ return; }
@@ -991,6 +1058,7 @@ function updateSteps(){ const nv=document.getElementById("stepnav"); if(nv) nv.i
     const done=x.d>=x.t; if(sp) sp.remove();
     b.classList.toggle("done",done); if(n) n.innerHTML = done ? ico("check") : String(k); b.title=x.tip; }); }
 function render(){
+  uiV2();
   $("#title").value = S.title;
   document.querySelectorAll(".steps button").forEach(b=>b.setAttribute("aria-selected", String(+b.dataset.step===S.ui.step)));
   if(window.innerWidth<=700) document.querySelector('.steps button[aria-selected="true"]')?.scrollIntoView({inline:"center",block:"nearest"});
@@ -1027,8 +1095,7 @@ function covStatHTML(){
 function structureHTML(){
   if(S.ui.hideStruct) return `<aside class="panel side collapsed"><button class="btn small ghost vtoggle" data-struct="show" title="Показати панель тем для редагування">‹ Теми програми</button></aside>`;
   return `<aside class="panel side">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2>Теми програми</h2><button class="btn small ghost" data-struct="hide" title="Сховати панель, щоб звільнити місце для матриці">Сховати ›</button></div>
-    <p class="tiny muted" style="margin:0 0 10px">Додайте модулі й теми, до яких добиратимете орієнтири. Назви можна редагувати просто тут.</p>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h2>Теми</h2><button class="btn small ghost" data-struct="hide" title="Сховати панель тем">Сховати ›</button></div>
     ${S.modules.map((m,mi)=>`<div class="mod" data-mod="${m.id}">
       <div class="mh"><input class="tin" data-mname="${m.id}" value="${esc(m.name)}" aria-label="Назва модуля">
         ${ibtn("up","Модуль вище",`data-mup="${m.id}" ${mi===0?"disabled":""}`,"hv")}${ibtn("trash","Видалити модуль разом з темами",`data-mdel="${m.id}"`,"hv danger")}</div>
@@ -1054,16 +1121,19 @@ function filteredOutcomes(){
     return true;
   });
 }
+function refreshWork(){ const w=$("#work"); if(!w) return; const list=filteredOutcomes();
+  w.innerHTML = workHeadHTML()+`<div id="workBody">${S.ui.view==="matrix"?matrixHTML(list):S.ui.view==="gr"?grSummaryHTML():topicViewHTML(list)}</div>`; }
+function workHeadHTML(){ const T=allTopics(); const v=S.ui.view;
+  return `<div class="workhd">
+    ${v==="topic" ? `<select id="activeSel" class="tsel" aria-label="Тема">${T.map(t=>`<option value="${t.id}" ${t.id===S.ui.active?"selected":""}>${t.num} ${esc(t.name)}</option>`).join("")}</select><span class="tiny muted">${topicOutcomes(S.ui.active).length} орієнтирів у темі</span>`
+      : `<b>${v==="gr"?"Зведення за групами результатів":"Матриця: усі теми"}</b>`}
+    <span style="flex:1"></span>
+    ${v!=="gr"?`<input type="search" id="q" placeholder="Пошук за кодом або текстом" value="${esc(S.ui.q)}">`:""}
+    <button class="btn small" data-view="${v==="topic"?"matrix":"topic"}">${v==="topic"?"Матриця":"За темою"}</button></div>`; }
 function toolsHTML(){
   const G=groups(); const T=allTopics();
   return `<div class="tools">
-    <div class="seg" role="group" aria-label="Подання">
-      <button data-view="matrix" aria-pressed="${S.ui.view==="matrix"}">Матриця</button>
-      <button data-view="topic" aria-pressed="${S.ui.view==="topic"}">За темою</button>
-      <button data-view="gr" aria-pressed="${S.ui.view==="gr"}">Зведення за ГР</button>
-    </div>
-    ${S.ui.view==="topic" ? `<select id="activeSel" aria-label="Тема">${T.map(t=>`<option value="${t.id}" ${t.id===S.ui.active?"selected":""}>${t.num} ${esc(t.name)}</option>`).join("")}</select>`:""}
-    <input type="search" id="q" placeholder="Пошук за кодом або текстом" value="${esc(S.ui.q)}">
+    <button class="btn small ${S.ui.view==="gr"?"primary":""}" data-view="${S.ui.view==="gr"?"topic":"gr"}">${S.ui.view==="gr"?"Сховати зведення за ГР":"Зведення за ГР"}</button>
     <select id="fSel" aria-label="Стан">
       <option value="all" ${S.ui.filter==="all"?"selected":""}>Усі орієнтири</option>
       <option value="none" ${S.ui.filter==="none"?"selected":""}>Не охоплені</option>
@@ -1101,7 +1171,7 @@ function rowHTML(o,T){
 function topicViewHTML(list){
   const t = topicById(S.ui.active);
   if(!t) return `<div class="empty"><p class="muted">Оберіть тему зі списку або ліворуч (кнопка ✎).</p></div>`;
-  return `<div style="padding:10px 12px;border-bottom:1px solid var(--line)"><h3>${t.num} ${esc(t.name)}</h3><span class="tiny muted">Позначте орієнтири, які досягатимуться в цій темі. Сірим показано інші теми, де орієнтир уже є.</span></div>
+  return `<div class="tiny muted" style="padding:8px 14px;border-bottom:1px solid var(--line)">Позначте орієнтири, які досягаються в цій темі. Сірим — інші теми, де орієнтир уже є.</div>
   <div class="olist">${list.map((o,i)=>{const a=assigned(o.c); const on=a.includes(t.id); const kr=korOf(o.c); const kh = (i===0||korOf(list[i-1].c)!==kr) && korText(o.c) ? `<div class="okh"><b>${esc(kr)}</b> ${esc(korText(o.c))}</div>` : ""; return kh+`<label class="orow ${a.length?"":"none"}" style="border-left:3px solid ${gcolor(gkey(o.c))}">
     <input type="checkbox" data-tcode="${esc(o.c)}" ${on?"checked":""}>
     <span><span class="code">${esc(o.c)}</span><br>${esc(o.t)}${a.filter(x=>x!==t.id).length?`<span class="chips">${a.filter(x=>x!==t.id).map(x=>{const tt=topicById(x);return `<span class="chip">${tt.num} ${esc(tt.name)}</span>`;}).join("")}</span>`:""}</span></label>`;}).join("")}</div>`;
@@ -1158,7 +1228,7 @@ function renderStep1(){
     return;
   }
   const list = filteredOutcomes();
-  main.innerHTML = coverageHTML() + (uxAll?`<div class="note-ux tiny">${ico("doc")}Ще ${uxAll} результатів навчання з програми автора без індексу — вони в таблицях тем на кроці 2 і в матрицю не потрапляють. <button class="linkbtn" data-gopropose="1">Зіставити з орієнтирами стандарту</button></div>`:"") + `<div class="layout${S.ui.hideStruct?" narrow":""}">${structureHTML()}<section class="panel" id="work"><div id="workBody">${S.ui.view==="matrix"?matrixHTML(list):S.ui.view==="gr"?grSummaryHTML():topicViewHTML(list)}</div></section></div>`;
+  main.innerHTML = coverageHTML() + (uxAll?`<div class="note-ux tiny">${ico("doc")}Ще ${uxAll} результатів навчання з програми автора без індексу — вони в таблицях тем на кроці 2 і в матрицю не потрапляють. <button class="linkbtn" data-gopropose="1">Зіставити з орієнтирами стандарту</button></div>`:"") + `<div class="layout${S.ui.hideStruct?" narrow":""}">${structureHTML()}<section class="panel" id="work">${workHeadHTML()}<div id="workBody">${S.ui.view==="matrix"?matrixHTML(list):S.ui.view==="gr"?grSummaryHTML():topicViewHTML(list)}</div></section></div>`;
   if($("#shown")) $("#shown").textContent = `Показано ${list.length} з ${S.outcomes.length}`;
 }
 function refreshCoverage(){
@@ -1176,6 +1246,8 @@ function mergeRows(R){ const j=k=>R.map(r=>(r[k]||"").trim()).filter(Boolean).jo
   const r0={id:R[0].id, oc:[...new Set(R.flatMap(r=>r.oc||[]))], content:j("content"), act:j("act")};
   const ux=R.flatMap(r=>r.ux||[]); if(ux.length) r0.ux=ux; const L=Object.assign({}, ...R.map(r=>r.links||{})); if(Object.keys(L).length || R.some(r=>r.links)) r0.links=L;
   return r0; }
+function uiV2(){ if(!S.ui.v2ui){ S.ui.v2ui=1; S.ui.hintOpen=false; if(!topicById(S.ui.active)) S.ui.active=allTopics()[0]?.id||null; }
+  if(!S.ui.v3ui){ S.ui.v3ui=1; S.ui.view="matrix"; S.ui.ocAll=true; } }
 function ensureRows(tid){
   const outs = topicOutcomes(tid).map(o=>o.c); const set=new Set(outs);
   if(!S.rows[tid] || !S.rows[tid].length) S.rows[tid]=[{id:uid("r"),oc:[],content:"",act:""}];
@@ -1279,6 +1351,13 @@ function ocTextHTML(tid,c){
   return ocTL(tid,c).map(l=>`<div class="octxt">${esc(l)}${ed?` <span class="occode" title="${esc(stdTitle(c))}">[${esc(shortCode(c))}]</span>`:""}</div>`).join("");
 }
 const ocText = c => S.outcomes.find(o=>o.c===c)?.t || "";
+function topicBarHTML(key){ const T=allTopics(); const cur=S.ui[key]; const i=T.findIndex(t=>t.id===cur);
+  const ok = key==="t2" ? (id=>topicStatus(id).filled) : (id=>{ const st=assessStatus(id); return st.grs && st.sumG===st.grs && st.f; });
+  const nDone=T.filter(t=>ok(t.id)).length;
+  return `<div class="tbar"><button class="btn icon" data-tnav="-1" data-k="${key}" aria-label="Попередня тема" ${i<=0?"disabled":""}>‹</button>
+    <select class="tsel" data-tsel="${key}" aria-label="Тема">${S.modules.map(m=>`<optgroup label="${esc(m.name)}">${m.topics.map(t0=>{ const t=topicById(t0.id); return `<option value="${t.id}" ${t.id===cur?"selected":""}>${ok(t.id)?"✓ ":""}${t.num} ${esc(t.name)}</option>`; }).join("")}</optgroup>`).join("")}</select>
+    <button class="btn icon" data-tnav="1" data-k="${key}" aria-label="Наступна тема" ${i>=T.length-1?"disabled":""}>›</button>
+    <span class="tiny muted">тема ${i+1} з ${T.length} · ${key==="t2"?"заповнено":"сплановано"} ${nDone}</span></div>`; }
 function renderStep2(){
   const T = allTopics(); const main=$("#main");
   if(!T.length){ main.innerHTML=`<section class="panel"><div class="empty"><h2>Спершу визначте теми</h2><p class="muted">На кроці 1 додайте теми й доберіть до них орієнтири, тоді тут з’явиться таблиця для кожної теми.</p><button class="btn primary" data-goto="1">До кроку 1</button></div></section>`; return; }
@@ -1286,7 +1365,7 @@ function renderStep2(){
   const side = `<aside class="panel side"><h2 style="margin-bottom:6px">Теми</h2><div class="tlist">${S.modules.map(m=>`<div class="mt">${esc(m.name)}</div>${m.topics.map(t=>{const tt=topicById(t.id); const st=topicStatus(t.id); const cls = st.n===0?"":(st.filled===st.withOc&&st.unpl===0&&st.withOc?"done":(st.filled?"part":""));
     return `<button data-t2="${t.id}" aria-current="${t.id===S.ui.t2}"><span class="num">${tt.num}</span><span>${esc(t.name)}</span><span class="stat ${cls}" title="${st.n?(st.filled?"Таблицю теми заповнено":"Ще не заповнено змісту чи видів діяльності"):"У темі немає орієнтирів"}">${st.n? (st.filled?ico("check"):"—") : "0 ор."}</span>${uxCount(t.id)?`<span class="stat uxs" title="Результати без індексу (текст автора)">${uxCount(t.id)}</span>`:""}</button>`;}).join("")}`).join("")}</div>
     <p class="tiny muted" style="margin-top:12px">Тема позначається галочкою, коли в її таблиці є орієнтири, зміст і види діяльності.</p></aside>`;
-  main.innerHTML = `<div class="layout">${side}<section class="panel" id="t2panel">${topicPanelHTML(S.ui.t2)}</section></div>`;
+  main.innerHTML = `<div class="onecol">${topicBarHTML("t2")}<section class="panel" id="t2panel">${topicPanelHTML(S.ui.t2)}</section></div>`;
   autosizeAll();
 }
 function topicPanelHTML(tid){
@@ -1295,20 +1374,24 @@ function topicPanelHTML(tid){
   let html = `<div class="thead"><div><h2>${t.num} ${esc(t.name)}</h2><div class="tiny muted">${esc(t.m.name)} · орієнтирів у темі: ${n}${uxCount(tid)?` · <span class="uxn">результатів без індексу: ${uxCount(tid)}</span>`:""}</div></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${propCount(tid)||S.ui.propose?`<button class="btn small ${S.ui.propose?"primary":""}" data-propose="1" title="Для результатів автора без індексу орієнтира — пропозиції орієнтирів стандарту; результати автора залишаються, доки ви їх не заміните">${ico("spark")}${S.ui.propose?"Сховати пропозиції":"Запропонувати результати навчання з індексами"}</button>`:""}<button class="btn small" data-goto="1" data-pickfrom="${tid}">${ico("pick")}Змінити добір орієнтирів</button><button class="btn small" data-ref-open="1">${ico("books")}Довідники</button></div></div>`;
   if(!n && !uxCount(tid)){ return html + `<div class="empty"><p class="muted">До цієї теми ще не добрано жодного орієнтира. Поверніться на крок 1 і позначте їх у стовпці теми.</p></div>`; }
-  html += `<div class="twrap"><table class="prog"><thead><tr><th>Очікувані результати навчання<div class="thsub">Взято з матриці кроку 1. Формулювання можна уточнити для цієї теми (олівець біля коду). Усі орієнтири теми стоять в одному рядку таблиці.</div></th><th>Пропонований зміст<div class="thsub">Підказки — з базових знань Державного стандарту; дописуйте й уточнюйте власні формулювання.</div></th><th>Види навчальної діяльності<div class="thsub">Підказки з довідника — лише пропозиції; пишіть і власні, у довільному формулюванні, по одному в рядку.</div></th></tr></thead><tbody>`;
+  html += `<div class="twrap"><table class="prog"><thead><tr><th>Очікувані результати навчання<div class="thsub" hidden>Взято з матриці кроку 1. Формулювання можна уточнити для цієї теми (олівець біля коду). Усі орієнтири теми стоять в одному рядку таблиці.</div></th><th>Пропонований зміст<div class="thsub" hidden>Підказки — з базових знань Державного стандарту; дописуйте й уточнюйте власні формулювання.</div></th><th>Види навчальної діяльності<div class="thsub" hidden>Підказки з довідника — лише пропозиції; пишіть і власні, у довільному формулюванні, по одному в рядку.</div></th></tr></thead><tbody>`;
   rows.forEach((r,i)=>{
     const A = rowAlign(r);
     html += `<tr data-row="${r.id}">
       <td class="oc">
-        ${r.oc.length ? r.oc.map(c=>`<div class="ocitem" data-oc="${esc(c)}" style="--gc:${gcolor(gkey(c))}"><div class="code"><span title="${esc(stdTitle(c))}">${isMulti()&&parseCode(c)?(p=>`${p.cyc} ${ftag(p.subj)}${esc(c.slice(c.indexOf(p.subj)+p.subj.length).trim())}`)(parseCode(c)):esc(c)}</span><span class="ocact">${ibtn("edit","Уточнити формулювання для цієї теми",`data-ocedit-open="${esc(c)}"`)}${ibtn("x","Прибрати з таблиці теми",`data-mv="${esc(c)}" data-from="${r.id}" data-to="__out"`,"danger")}</span></div>${ocTextHTML(tid,c)}${ocStatusHTML(r,c,A)||'<div class="ocst"></div>'}${S.ui.propose?korPropHTML(tid,r,c):""}</div>`).join("") : (r.ux?.length?"":`<div class="tiny muted">Орієнтирів у таблиці немає.</div>`)}
+        ${r.oc.length ? r.oc.map((c,ci)=>`<div class="ocitem${ci>=2&&!S.ui.ocAll?" ochide":""}" data-oc="${esc(c)}" style="--gc:${gcolor(gkey(c))}"><div class="code"><span title="${esc(stdTitle(c))}">${isMulti()&&parseCode(c)?(p=>`${p.cyc} ${ftag(p.subj)}${esc(c.slice(c.indexOf(p.subj)+p.subj.length).trim())}`)(parseCode(c)):esc(c)}</span><span class="ocact">${ibtn("edit","Уточнити формулювання для цієї теми",`data-ocedit-open="${esc(c)}"`)}${ibtn("x","Прибрати з таблиці теми",`data-mv="${esc(c)}" data-from="${r.id}" data-to="__out"`,"danger")}</span></div>${ocTextHTML(tid,c)}${ocStatusHTML(r,c,A)||'<div class="ocst"></div>'}${S.ui.propose?korPropHTML(tid,r,c):""}</div>`).join("") : (r.ux?.length?"":`<div class="tiny muted">Орієнтирів у таблиці немає.</div>`)}
+        ${r.oc.length>2?`<button class="linkbtn tiny ocmore" data-ocall="1">${S.ui.ocAll?"згорнути":`ще ${r.oc.length-2} · показати всі`}</button>`:""}
         ${(r.ux||[]).map(u=>uxHTML(tid,r,u)).join("")}
       </td>
       <td><textarea data-f="content" data-r="${r.id}" placeholder="Поняття, факти, інструменти, з якими працюють учні">${esc(r.content)}</textarea>
-        <div class="ksuggs">${knSuggHTML(r)}</div></td>
+        <button class="linkbtn tiny sugt" data-sugt="k">${S.ui.sugk?"сховати підказки":"+ з довідника базових знань"}</button>
+        ${S.ui.sugk?`<div class="ksuggs">${knSuggHTML(r)}</div>`:""}</td>
       <td><textarea data-f="act" data-r="${r.id}" placeholder="По одному виду діяльності в рядку">${esc(r.act)}</textarea>
         ${hasStemList(r.act)?`<button class="btn small ghost" data-actexpand="${r.id}" title="«Розв’язування задач на: відсотки; пропорції.» → «Розв’язування задач на відсотки.» і «Розв’язування задач на пропорції.»">${ico("split")}Розгорнути переліки після двокрапки</button>`:""}
+        ${verbGaps(r.act).length?`<button class="btn small ghost" data-actverb="${r.id}" title="${esc(verbGaps(r.act).slice(0,3).map(g=>"«"+g.from+"» → «"+g.to+"»").join("\n"))}">${ico("split")}Додати дієслово до рядків без нього: ${verbGaps(r.act).length}</button>`:""}
         <div class="linksbox">${linksHTML(r)}</div>
-        <div class="suggs">${suggHTML(r)}</div></td></tr>`;
+        <button class="linkbtn tiny sugt" data-sugt="a">${S.ui.suga?"сховати підказки":"+ з довідника видів діяльності"}</button>
+        ${S.ui.suga?`<div class="suggs">${suggHTML(r)}</div>`:""}</td></tr>`;
   });
   html += `</tbody></table></div>`;
   if(unpl.length){
@@ -1502,9 +1585,9 @@ function linksHTML(r){
   if(!K.length) return `<div class="links"><div class="lh">Зв’язок з орієнтирами</div><div class="lrow nolink"><span class="lt">Видів діяльності: ${A.L.length} — ні з чим не зіставлені.</span></div><div class="tiny muted">Біля результатів навчання ще немає індексів орієнтирів. Зіставте результат зі стандартом (${ico("target")} біля результату) — тоді з ним можна буде зіставити види діяльності.</div></div>`;
   const H=linkHints(r); const MF=multiField(r.oc); const anyH=[...H.entries()].some(([i,m])=>[...m.keys()].some(c=>!A.L[i]?.codes.includes(c)));
   return `<div class="links"><div class="lh">Зв’язок з орієнтирами <span class="tiny muted">(для автора, в експорт не йде)</span></div>
-    ${anyH?`<div class="tiny muted" style="margin-bottom:2px">Пунктиром підсвічено орієнтири з явно спільними словами — це лише підказка, рішення за вами.</div>`:""}
+    ${anyH?`<div class="tiny muted" style="margin-bottom:2px">Пунктиром підсвічено орієнтири зі спільними словами — це лише підказка.</div>`:""}
     ${A.L.map((x,i)=>`<div class="lrow ${x.codes.length?"":"nolink"}"><span class="lv lv${x.lv}" title="${x.lv?"Рівень "+x.lv+": "+LEVELS[x.lv]:"Рівень не визначено"}">${x.lv||"?"}</span>
-      <span class="lt" title="${esc(x.t)}">${esc(short(x.t,70))}</span>
+      <span class="lt">${esc(x.t)}</span>
       <span class="lc">${K.map(c=>{ const on=x.codes.includes(c); const h=!on && H.get(i)?.get(c); return `<button class="lchip${h?" hint":""}${MF&&!isUx(c)?" f":""}${isUx(c)?" ux":""}" ${MF&&!isUx(c)?`style="--fc:${fcol(parseCode(c)?.subj||"")}"`:""} aria-pressed="${on}" data-link="${i}" data-code="${esc(c)}" data-r="${r.id}" title="${esc(isUx(c)?"Результат автора Р"+uxNo(r,c)+": "+keyText(r,c):c+" "+ocText(c))}${h?"\n\nПідказка: спільні слова — "+esc(h.map(w=>w+"…").join(", ")):""}">${isUx(c)?"Р"+uxNo(r,c):esc(codeLabel(c,MF))}</button>`; }).join("")}</span></div>`).join("")}
   </div>`;
 }
@@ -1534,6 +1617,18 @@ const cap = t => t ? t[0].toUpperCase()+t.slice(1) : t;
 // every activity: on its own line, starts with a capital letter, ends with a full stop
 /* «наводить приклади: скінченних…; взаємно обернених чисел» → «наводить приклади скінченних…», «наводить приклади взаємно обернених чисел» */
 function stemOf(t){ const m=String(t).match(/^([^:;]{3,}?):\s*(\S[\s\S]*)$/); return m ? {stem:m[1].trim(), rest:m[2]} : null; }
+const VERB_1PL=/^[А-ЯІЇЄҐа-яіїєґ’']+(ємо|имо|ємося|имося|ймося|ймо)$/i;
+const PREP_W=new Set("про з із зі у в на до для щодо над під між через як чому від".split(" "));
+const ACT_NOUN=/^(аналіз|пошук|опис|огляд|побудов|складан|обговор|проєкт|модел|порівн|оціню|досліджен|експеримент|гра|ігр|вправ|практичн|презентац|перегляд|читан|письм|створ|розв’язув|розв'язув|виконан|робот|захист|дискус|квест|кейс|тест|опитуван|спостереж|екскурс|майстер)/i;
+function verbGaps(text){ const L=lines(text); let v=null, prep=false; const out=[];
+  const fw=l=>(l.match(/^[А-ЯІЇЄҐа-яіїєґA-Za-z’'-]+/)||[""])[0];
+  L.forEach((l,i)=>{ const w=fw(l);
+    if(VERB_1PL.test(w)){ v=w; const w2=fw(l.slice(w.length).trim()).toLowerCase(); prep=PREP_W.has(w2); return; }
+    if(!v || !w) { v=null; return; }
+    const isPrep=PREP_W.has(w.toLowerCase());
+    if(isPrep!==prep || /(ння|ття|ти|тися|ться)$/i.test(w) || (!isPrep && ACT_NOUN.test(w))){ v=null; return; }
+    out.push({i, from:l, to:v+" "+lcFirst(l)}); });
+  return out; }
 function expandStem(t, sep){ const st=stemOf(t); if(!st) return null; const items=st.rest.split(sep||/;\s*/).map(x=>x.replace(/^[\s,;.]+/,"").replace(/[\s;,.]+$/,"").trim()).filter(Boolean);
   return items.length>1 ? items.map(x=>st.stem+" "+x) : null; }
 const VERB_G=/^[a-zа-яіїєґ’ʼ'-]+(?:є|е|ить|ать|ять|ться|ся)$/;
@@ -2168,7 +2263,7 @@ function renderAssess(){
   const side = `<aside class="panel side"><h2 style="margin-bottom:6px">Теми</h2><div class="tlist">${S.modules.map(m=>`<div class="mt">${esc(m.name)}</div>${m.topics.map(t=>{const tt=topicById(t.id); const st=assessStatus(t.id); const cls = !st.grs?"":(st.sumG===st.grs&&st.f?"done":(st.f||st.sumG?"part":""));
     return `<button data-t3="${t.id}" aria-current="${t.id===S.ui.t3}"><span class="num">${tt.num}</span><span>${esc(t.name)}</span><span class="stat ${cls}" title="Формувальне: інструментів / підсумкове: груп результатів з роботою з усіх груп теми">${st.grs?`Ф ${st.f} · П ${st.sumG}/${st.grs}`:"0 ор."}</span></button>`;}).join("")}`).join("")}</div>
     <p class="tiny muted" style="margin-top:12px">Ф — скільки інструментів формувального оцінювання обрано; П — для скількох груп результатів теми заплановано підсумкове оцінювання.</p></aside>`;
-  main.innerHTML = `<div class="layout">${side}<section class="panel" id="t3panel">${assessPanelHTML(S.ui.t3)}</section></div>` + covHTML + `<section class="panel">${srcHTML(assessSources())}</section>`;
+  main.innerHTML = `<div class="onecol">${topicBarHTML("t3")}<section class="panel" id="t3panel">${assessPanelHTML(S.ui.t3)}</section></div>` + covHTML + `<section class="panel">${srcHTML(assessSources())}</section>`;
 }
 function assessPanelHTML(tid){
   const t=topicById(tid); const grs=topicGRs(tid); const a=aState(tid); const rec=assessRecommend(tid); const {all}=topicActs(tid); const ifo=hasIFO();
@@ -2322,7 +2417,7 @@ function metaFormHTML(fs){
         ${M.profOther!==undefined?`<input data-mi="profOther" value="${esc(M.profOther||"")}" placeholder="Вкажіть профіль(і)" style="margin-top:6px;width:100%">`:""}</div></div></div>`
     :`<p class="tiny muted" style="margin:4px 10px">Статус і профілі задаються для 10–12 класів — позначте ці класи, щоб їх заповнити.</p>`}</div>`;
 }
-function metaRerender(){ const el=$("#metaForm"); if(!el) return; el.outerHTML=metaFormHTML(new Set(frFields())); document.querySelectorAll("#metaForm [data-ind]").forEach(x=>x.indeterminate=true); if(METAD) $("#metaForm h3")?.remove(); }
+function metaRerender(){ const el=$("#metaForm"); if(!el) return; el.outerHTML=metaFormHTML(new Set(frFields())); document.querySelectorAll("#metaForm [data-ind]").forEach(x=>x.indeterminate=true); if(METAD || $("#metaForm")?.closest(".acc")) $("#metaForm h3")?.remove(); accUpdate("meta"); }
 function goMeta(){ S.ui.step=4; save(); render(); window.scrollTo(0,0); const el=$("#metaForm"); if(el){ el.scrollIntoView({block:"start"}); window.scrollBy(0,-120); const f=el.querySelector(".mrow.miss input"); if(f) f.focus({preventScroll:true}); } }
 /* «Почати з:» — sentence starters for step 4; «…» must be replaced by the author (the section isn't counted as filled while it has «…») */
 const TODO="…";
@@ -2407,7 +2502,36 @@ function renderFrame(){
   const fit=()=>document.querySelectorAll(".frta").forEach(autosize);
   fit(); requestAnimationFrame(fit); setTimeout(fit,120);   // again once the layout (scrollbar, fonts) has settled
   document.querySelectorAll("#metaForm [data-ind]").forEach(x=>x.indeterminate=true);
+  accordionize();
 }
+/* step 4 as an accordion: one section open, a mark for each (✓ filled, … has «…», ○ empty) */
+function accKey(el){ if(el.id==="metaForm") return "meta"; if(el.querySelector(".frcomp")) return "comp"; return el.querySelector("[data-fr]")?.dataset.fr || ""; }
+function accState(k){ const F=S.frame||{};
+  if(k==="meta") return metaFilled()?"ok":"none";
+  if(k==="comp") return Object.values(F.comp||{}).some(x=>(x.impl||"").trim())?"ok":"none";
+  const v=(F[k]||"").trim(); return !v?"none":(v.includes(TODO)?"todo":"ok"); }
+const ACC_MARK={ok:"✓",todo:"…",none:"○"}, ACC_TIP={ok:"заповнено",todo:"є незаповнене «…»",none:"порожньо"};
+function accordionize(){
+  const list=[...document.querySelectorAll("#main .frpanel > .frf")].filter(el=>accKey(el));
+  if(!list.length) return;
+  if(S.ui.frOpen===undefined) S.ui.frOpen=accKey(list[0]);
+  for(const el of list){ const k=accKey(el); const title=(k==="meta"?"Реквізити програми":(el.querySelector(":scope > label b, :scope > b")?.textContent||k));
+    const d=document.createElement("details"); d.className="acc"; d.dataset.acc=k; if(S.ui.frOpen===k) d.open=true;
+    const st=accState(k);
+    d.innerHTML=`<summary><span class="accmk s-${st}" title="${ACC_TIP[st]}">${ACC_MARK[st]}</span><span class="acct">${esc(title)}</span></summary><div class="accb"></div>`;
+    el.parentNode.insertBefore(d, el); const body=d.querySelector(".accb"); const nx=d.nextElementSibling===el?el.nextElementSibling:null; body.appendChild(el);
+    if(nx && nx.querySelector?.("[data-frassess]")) body.appendChild(nx);
+    el.querySelector(":scope > label b")?.closest("label")?.classList.add("acchide"); el.querySelector(":scope > b")?.classList.add("acchide"); el.querySelector(":scope > h3")?.remove(); }
+  const lv=$("#frKpLv")?.closest(".frf"), mb=document.querySelector('details.acc[data-acc="meta"] .accb'); if(lv&&mb) mb.appendChild(lv);
+  const P=stepProgress()[4]; const bar=document.createElement("div"); bar.className="accprog";
+  bar.innerHTML=`<div class="accbar"><i style="width:${Math.round(P.d/P.t*100)}%"></i></div><span>Готовність: ${P.d} з ${P.t} розділів · незаповнене в документ не потрапляє</span>`;
+  $("#main").prepend(bar);
+}
+function accUpdate(k){ const sm=document.querySelector(`details.acc[data-acc="${k}"] .accmk`); if(!sm) return; const st=accState(k); sm.className="accmk s-"+st; sm.textContent=ACC_MARK[st]; sm.title=ACC_TIP[st];
+  const P=stepProgress()[4]; const b=document.querySelector(".accprog"); if(b){ b.querySelector("i").style.width=Math.round(P.d/P.t*100)+"%"; b.querySelector("span").textContent=`Готовність: ${P.d} з ${P.t} розділів · незаповнене в документ не потрапляє`; } }
+document.addEventListener("toggle", e=>{ const d=e.target; if(!d.matches?.("details.acc")) return;
+  if(d.open){ S.ui.frOpen=d.dataset.acc; document.querySelectorAll("details.acc[open]").forEach(x=>{ if(x!==d) x.open=false; }); save(); d.querySelectorAll(".frta").forEach(autosize); setTimeout(()=>{ const r=d.getBoundingClientRect(); if(r.top<60) window.scrollBy(0,r.top-70); },0); }
+  else if(S.ui.frOpen===d.dataset.acc){ S.ui.frOpen=null; save(); } }, true);
 window.addEventListener("resize", ()=>{ clearTimeout(window._fitT); window._fitT=setTimeout(()=>document.querySelectorAll(".frta, .prog textarea").forEach(autosize),100); });
 /* blocks of the introductory / final parts for the preview and Word */
 function stdCoverage(){                              // for «Зв’язок з іншими програмами»
@@ -3184,7 +3308,7 @@ async function copyTables(){
 /* ---------- events ---------- */
 $("#title").addEventListener("input", e=>{ S.title=e.target.value; save(); const m=document.querySelector('#metaForm [data-mi="title"]'); if(m) m.value=S.title; });
 document.querySelector(".steps").addEventListener("click", e=>{ const b=e.target.closest("[data-step]"); if(!b) return; S.ui.step=+b.dataset.step; save(); render(); window.scrollTo(0,0); });
-$("#btnLoad").addEventListener("click", openLoad);
+$("#btnLoad").addEventListener("click", e=>{ e.target.closest("details")?.removeAttribute("open"); openLoad(); });
 $("#btnRef").addEventListener("click", ()=>openRef(null));
 document.addEventListener("click", e=>{ document.querySelectorAll("details.menu[open]").forEach(d=>{ if(!d.contains(e.target)) d.open=false; }); });
 
@@ -3196,7 +3320,7 @@ document.addEventListener("click", async e=>{
   if((b=c("[data-act]"))){
     const a=b.dataset.act; b.closest("details")?.removeAttribute("open");
     if(a==="meta"){ goMeta(); return; }
-    if(a==="hints"){ S.ui.noHints=!S.ui.noHints; save(); render(); return; }
+
     if(a==="savejson") exportJSON();
     else if(a==="openjson") $("#fileJson").click();
     else if(a==="docximp") $("#fileDocx").click();
@@ -3205,10 +3329,11 @@ document.addEventListener("click", async e=>{
     else if(a==="docx") exportDOCX();
     return;
   }
-  if(c("[data-hidehints]")){ S.ui.noHints=true; save(); document.querySelector(".hintbar")?.remove(); toast("Підказки сховано. Повернути їх можна в меню «Проєкт»."); return; }
+  if(c("[data-hidehints]")){ S.ui.hintOpen=false; save(); document.querySelector(".hintbar")?.remove(); document.querySelector(".helpbtn")?.setAttribute("aria-pressed","false"); return; }
+  if(c("[data-help]")){ S.ui.hintOpen=!S.ui.hintOpen; save(); render(); window.scrollTo(0,0); return; }
   if(c("[data-open-load]")) return openLoad();
   if((b=c("[data-start]"))){ const k=b.dataset.start; if(k==="load") openLoad(); else if(k==="docx") $("#fileDocx").click(); else $("#fileJson").click(); return; }
-  if((b=c("[data-goto]"))){ if(b.dataset.navtop) setTimeout(()=>window.scrollTo(0,0),0); S.ui.step=+b.dataset.goto; if(b.dataset.pickfrom){ S.ui.active=b.dataset.pickfrom; S.ui.view="topic"; } if(b.dataset.filterGo){ S.ui.filter=b.dataset.filterGo; } save(); render(); window.scrollTo(0,0); return; }
+  if((b=c("[data-goto]"))){ if(b.dataset.navtop) setTimeout(()=>window.scrollTo(0,0),0); const tgt=+b.dataset.goto; if(b.dataset.navtop && tgt>S.ui.step && (tgt===2||tgt===3)){ const f=allTopics()[0]; if(f) S.ui[tgt===2?"t2":"t3"]=f.id; } S.ui.step=tgt; if(b.dataset.pickfrom){ S.ui.active=b.dataset.pickfrom; S.ui.view="topic"; } if(b.dataset.filterGo){ S.ui.filter=b.dataset.filterGo; } save(); render(); window.scrollTo(0,0); return; }
   // step 1: coverage filters
   if((b=c("[data-filter]"))){ S.ui.filter=b.dataset.filter; if(b.dataset.filter==="all") S.ui.group=""; save(); render(); return; }
   if((b=c("[data-group]"))){ S.ui.group = S.ui.group===b.dataset.group ? "" : b.dataset.group; save(); render(); return; }
@@ -3224,6 +3349,13 @@ document.addEventListener("click", async e=>{
   if((b=c("[data-tdel]"))){ if(!armed(b)) return; for(const m of S.modules) m.topics=m.topics.filter(t=>t.id!==b.dataset.tdel); cleanAssign(); save(); render(); return; }
   if((b=c("[data-mup]"))){ const i=S.modules.findIndex(m=>m.id===b.dataset.mup); if(i>0){ [S.modules[i-1],S.modules[i]]=[S.modules[i],S.modules[i-1]]; save(); render(); } return; }
   if((b=c("[data-tup]"))){ const id=b.dataset.tup; S.modules.forEach((m,mi)=>{ const i=m.topics.findIndex(t=>t.id===id); if(i<0) return; if(i>0){ [m.topics[i-1],m.topics[i]]=[m.topics[i],m.topics[i-1]]; } else if(mi>0){ const [t]=m.topics.splice(0,1); S.modules[mi-1].topics.push(t); } }); save(); render(); return; }
+  if((b=c(".topic[data-topic]")) && !c("button") && S.ui.step===1){ const id=b.dataset.topic; if(S.ui.active!==id || S.ui.view==="gr"){ S.ui.active=id; if(S.ui.view==="gr") S.ui.view="topic"; save();
+      document.querySelectorAll(".topic[data-topic]").forEach(x=>x.classList.toggle("active",x.dataset.topic===id)); refreshWork(); } }
+  if((b=c("[data-tnav]"))){ const k=b.dataset.k, T=allTopics(); const i=T.findIndex(t=>t.id===S.ui[k])+(+b.dataset.tnav); if(T[i]){ S.ui[k]=T[i].id; save(); render(); window.scrollTo(0,0); } return; }
+  if((b=c("[data-tnext]"))){ const k=b.dataset.tnext; const T=allTopics(); const i=T.findIndex(t=>t.id===S.ui[k]); if(T[i+1]){ S.ui[k]=T[i+1].id; save(); render(); setTimeout(()=>window.scrollTo(0,0),0); } return; }
+  if(c("[data-ocall]")){ S.ui.ocAll=!S.ui.ocAll; save(); rerenderTopicPanel(); return; }
+  if((b=c("[data-sugt]"))){ const k="sug"+b.dataset.sugt; S.ui[k]=!S.ui[k]; save(); rerenderTopicPanel(); return; }
+  if((b=c("[data-lkopen]"))){ S.ui.lkOpen = S.ui.lkOpen===b.dataset.lkopen ? null : b.dataset.lkopen; rerenderTopicPanel(); return; }
   if((b=c("[data-pick]"))){ S.ui.active=b.dataset.pick; S.ui.view="topic"; save(); render(); return; }
   // matrix cell click (whole cell is the target)
   if((b=c("td.box"))){
@@ -3271,7 +3403,7 @@ document.addEventListener("click", async e=>{
   if((b=c("[data-frstart]"))){ const [key,i]=b.dataset.frstart.split("|"); const txt=FR_STARTS[key][+i][1]; const ta=$("#fr_"+key);
     const cur=(S.frame[key]||"").replace(/\s+$/,""); S.frame[key]=(cur?cur+"\n":"")+txt; save();
     if(ta){ ta.value=S.frame[key]; autosize(ta); ta.classList.add("hastodo"); ta.parentNode.querySelector(".todo")?.classList.add("on"); const at=cur?cur.length+1:0; const p=ta.value.indexOf(TODO,at); ta.focus(); if(p>=0) ta.setSelectionRange(p,p+1); }
-    updateSteps(); return; }
+    updateSteps(); accUpdate(key); return; }
   if(c("[data-frsort]")){ S.frame.sources=ukSort(lines(S.frame.sources||"")).join("\n"); save(); renderFrame(); toast("Джерела впорядковано за алфавітом"); return; }
   if(c("[data-frpartner]")){ const cov=stdCoverage(); if(!cov) return; const fs=frFields().map(f=>"«"+fieldName(f)+"»").join(", ");
     const txt=`Програма реалізує частину обов’язкових результатів навчання (орієнтирів для оцінювання) ${frFields().length>1?"освітніх галузей":"освітньої галузі"} ${fs}: ${cov.k} з ${cov.n}. У поєднанні з модельною навчальною програмою «___» вона охоплює всі обов’язкові результати навчання ${frFields().length>1?"цих галузей":"цієї галузі"}.\nОрієнтири для оцінювання, які реалізуються в іншій програмі: ${cov.miss.join(", ")}.`;
@@ -3286,6 +3418,8 @@ document.addEventListener("click", async e=>{
     if(b.dataset.stdrep){ for(const r of S.rows[tid]) r.oc=r.oc.filter(x=>x!==kor); S.assign[kor]=(S.assign[kor]||[]).filter(x=>x!==tid); }
     save(); rerenderTopicPanel(); toast(b.dataset.stdrep?`Результат ${kor} замінено орієнтирами: ${L.length}`:`Додано орієнтирів: ${L.length}`); return; }
   if((b=c("[data-uxstd]"))){ const was=!!findRow(b.dataset.ur)?.oc.includes(b.dataset.uxstd); addStdOutcome(S.ui.t2, b.dataset.ur, b.dataset.uxstd); uxResolve(b.dataset.ur, b.dataset.ux, b.dataset.uxstd, was); return; }
+  if((b=c("[data-actverb]"))){ const r=findRow(b.dataset.actverb); if(!r) return; const G=verbGaps(r.act); const L=lines(r.act); for(const g of G) L[g.i]=g.to;
+    r.act=fmtAct(L.join("\n")); save(); rerenderTopicPanel(); toast(`Дієслово додано до рядків: ${G.length}. Перевірте відмінки слів після дієслова.`); return; }
   if((b=c("[data-actexpand]"))){ const r=findRow(b.dataset.actexpand); if(!r) return; let n=0;
     r.act=fmtAct(lines(r.act).flatMap(l=>{ const e=expandStem(l.replace(/\.$/,"")); if(e){ n++; return e; } return [l]; }).join("\n")); save(); rerenderTopicPanel(); toast(`Розгорнуто переліків: ${n}`); return; }
   if((b=c("[data-mv]"))){ moveOc(b.dataset.mv, b.dataset.from, b.dataset.to); return; }
@@ -3340,6 +3474,7 @@ document.addEventListener("change", e=>{
   const t=e.target;
   if(t.matches("[data-uxset]")){ UXPICK.set=t.value; const box=t.closest("[data-uxpickbox]"); const r=findRow(box.dataset.ur); const u=r?.ux?.find(x=>x.id===box.dataset.uxpickbox); const el=box.querySelector("#uxpl"); if(u&&el) el.innerHTML=uxPickList(u); return; }
   if(t.matches("[data-tcode]")){ toggle(t.dataset.tcode, S.ui.active, t.checked); refreshCoverage(); const row=t.closest(".orow"); const n=assigned(t.dataset.tcode).length; row.classList.toggle("none", !n); return; }
+  if(t.dataset?.tsel){ S.ui[t.dataset.tsel]=t.value; save(); render(); return; }
   if(t.id==="activeSel"){ S.ui.active=t.value; save(); render(); return; }
   if(t.id==="fSel"){ S.ui.filter=t.value; save(); render(); return; }
   if(t.id==="gSel"){ S.ui.group=t.value; save(); render(); return; }
@@ -3349,7 +3484,7 @@ document.addEventListener("change", e=>{
     const L=(S.frame.structure||"").split("\n").filter(l=>!/^Програму побудовано за (лінійним|концентричним) принципом/.test(l.trim()));
     if(PR[t.value]) L.unshift(PR[t.value]); S.frame.structure=L.join("\n").replace(/^\n+|\n+$/g,""); save();
     const ta=$("#fr_structure"); if(ta){ ta.value=S.frame.structure; autosize(ta); const on=ta.value.includes(TODO); ta.classList.toggle("hastodo",on); ta.parentNode.querySelector(".todo")?.classList.toggle("on",on); if(PR[t.value]){ const p=ta.value.indexOf(TODO); ta.focus(); if(p>=0) ta.setSelectionRange(p,p+1); } }
-    updateSteps(); return; }
+    updateSteps(); accUpdate("structure"); return; }
   if(t.matches("[data-frfield]")){ S.frame.fields=[...document.querySelectorAll("[data-frfield]:checked")].map(x=>x.dataset.frfield); save(); if(S.ui.step===4) metaRerender(); return; }
   if(t.closest?.("#metaForm")){ const M=meta();
     if(t.dataset.mg){ const g=+t.dataset.mg; M.grades = t.checked ? [...new Set([...M.grades,g])].sort((a,b)=>a-b) : M.grades.filter(x=>x!==g); if(!metaSenior(M)){ M.status=[]; M.profiles=[]; delete M.profOther; } }
@@ -3391,7 +3526,7 @@ document.addEventListener("change", e=>{
 let qTimer;
 document.addEventListener("input", e=>{
   if(e.target.matches?.("#metaForm [data-mi]")){ const k=e.target.dataset.mi, v=e.target.value; if(k==="title"){ S.title=v; $("#title").value=v; } else meta()[k]=v;
-    if(k!=="profOther") e.target.closest(".mrow")?.classList.toggle("miss", !v.trim() || (k==="title" && v==="Нова модельна навчальна програма")); save(); updateSteps(); return; }
+    if(k!=="profOther") e.target.closest(".mrow")?.classList.toggle("miss", !v.trim() || (k==="title" && v==="Нова модельна навчальна програма")); save(); updateSteps(); accUpdate("meta"); return; }
   const t=e.target;
   if(t.matches("[data-uxq]")){ UXPICK.q=t.value; const box=t.closest("[data-uxpickbox]"); const r=findRow(box.dataset.ur); const u=r?.ux?.find(x=>x.id===box.dataset.uxpickbox); const el=box.querySelector("#uxpl"); if(u&&el) el.innerHTML=uxPickList(u); return; }
   if(t.matches("[data-anote]")){ aState(t.dataset.anote).note=t.value; save(); return; }
@@ -3400,7 +3535,7 @@ document.addEventListener("input", e=>{
   if(t.matches("[data-mname]")){ S.modules.find(m=>m.id===t.dataset.mname).name=t.value; save(); return; }
   if(t.matches("[data-tname]")){ for(const m of S.modules){ const x=m.topics.find(x=>x.id===t.dataset.tname); if(x) x.name=t.value; } const th=document.querySelector(`th[data-th="${t.dataset.tname}"]`); if(th){ const tt=topicById(t.dataset.tname); th.title=tt.num+" "+tt.name; th.innerHTML=`<div><b>${tt.num}</b> ${esc(tt.name)}</div>`; } save(); return; }
   if(t.id==="q"){ S.ui.q=t.value; clearTimeout(qTimer); qTimer=setTimeout(()=>{ const pos=t.selectionStart; render(); const q=$("#q"); q.focus(); q.setSelectionRange(pos,pos); }, 250); return; }
-  if(t.matches("[data-fr]")){ S.frame[t.dataset.fr]=t.value; save(); autosize(t); const td=t.parentNode.querySelector(".todo"); const on=t.value.includes(TODO); if(td) td.classList.toggle("on",on); t.classList.toggle("hastodo",on); updateSteps(); return; }
+  if(t.matches("[data-fr]")){ S.frame[t.dataset.fr]=t.value; save(); autosize(t); accUpdate(t.dataset.fr); const td=t.parentNode.querySelector(".todo"); const on=t.value.includes(TODO); if(td) td.classList.toggle("on",on); t.classList.toggle("hastodo",on); updateSteps(); return; }
   if(t.matches("[data-comp]")){ const c=S.frame.comp=S.frame.comp||{}; const i=t.dataset.comp; c[i]=c[i]||{}; c[i][t.dataset.ck]=t.value; save(); autosize(t); return; }
   if(t.matches("[data-uxtext]")){ const u=findRow(t.dataset.ur)?.ux?.find(x=>x.id===t.dataset.uxtext); if(u){ u.t=t.value; save(); } autosize(t); return; }
   if(t.matches(".prog textarea")){ const r=findRow(t.dataset.r); if(r){
@@ -3413,7 +3548,7 @@ document.addEventListener("focusout", e=>{ if(e.target.closest?.(".drawer.full [
   const dn=e.target.closest?.("[data-dxname]");
   if(dn && DOCX){ const [k,mi,ti]=dn.dataset.dxname.split("|"); const v=dn.textContent.replace(/\s+/g," ").trim(); const o = k==="m" ? DOCX.prog.mods[+mi] : DOCX.prog.mods[+mi]?.topics[+ti];
     if(o){ if(v && v!==o.name){ o.name=v; } else if(!v) dn.textContent=o.name; } return; }
-  if(e.target.matches?.("[data-kpimpl]")){ const i=e.target.dataset.kpimpl; const cmp=S.frame.comp=S.frame.comp||{}; cmp[i]=cmp[i]||{}; const v=e.target.value.split("\n").map(x=>x.trim()).filter(Boolean).join("\n"); if(v!==(cmp[i].impl||"")){ cmp[i].impl=v; save(); updateSteps(); } return; }
+  if(e.target.matches?.("[data-kpimpl]")){ const i=e.target.dataset.kpimpl; const cmp=S.frame.comp=S.frame.comp||{}; cmp[i]=cmp[i]||{}; const v=e.target.value.split("\n").map(x=>x.trim()).filter(Boolean).join("\n"); if(v!==(cmp[i].impl||"")){ cmp[i].impl=v; save(); updateSteps(); accUpdate("comp"); } return; }
   const kp=e.target.closest?.("[data-kpedit]");
   if(kp){ const [i,ck,j]=kp.dataset.kpedit.split("|"); const L=lines(((S.frame.comp||{})[i]||{})[ck]); const v=kp.textContent.replace(/\s+/g," ").trim();
     if(v!==L[+j]){ if(v) L[+j]=v; else L.splice(+j,1); kpSet(i,ck,L); if(!v) setTimeout(kpRerender,0); } return; }
@@ -3463,7 +3598,7 @@ document.addEventListener("input", e=>{ if(e.target.matches?.('.prog textarea[da
 document.addEventListener("focusout", e=>{ if(AC && e.target===AC.ta) setTimeout(()=>{ if(AC && document.activeElement!==AC.ta) acHide(); },150); });
 
 /* undo: any click or move that changes the project can be taken back (toast «Скасувати», Ctrl+Z) */
-const NAV_SEL="summary,[data-grdetail],[data-aopen],.steps button,[data-step],[data-t2],[data-t3],[data-goto],[data-view],[data-filter],[data-topic],[data-struct],[data-ref-open],[data-gopropose],[data-ref-row],[data-kn-row],[data-refclose],[data-propose],[data-uxopen],[data-uxclose],[data-dx],[data-mclose],[data-act],[data-hint],#btnLoad,#btnRef,[data-amx],[data-covopen]";
+const NAV_SEL="summary,[data-tnav],[data-tnext],[data-ocall],[data-sugt],[data-lkopen],[data-help],[data-grdetail],[data-aopen],.steps button,[data-step],[data-t2],[data-t3],[data-goto],[data-view],[data-filter],[data-topic],[data-struct],[data-ref-open],[data-gopropose],[data-ref-row],[data-kn-row],[data-refclose],[data-propose],[data-uxopen],[data-uxclose],[data-dx],[data-mclose],[data-act],[data-hint],#btnLoad,#btnRef,[data-amx],[data-covopen]";
 document.addEventListener("click", e=>{ const b=e.target.closest?.("button,summary,[data-mv]"); if(!b || b.closest("#toast")) return;
   if(b.matches(NAV_SEL) && !b.closest(".mm .pop")){ return; } if(b.closest(".mm .pop")){ const d=b.closest("details"); setTimeout(()=>{ if(d) d.open=false; },0); }
   const before=snapS(); setTimeout(()=>{ if(snapS()!==before) offerUndo(before); },0); }, true);
@@ -3478,8 +3613,8 @@ const HINTS = {
   5:"Перегляньте готову програму: вступна частина, таблиці за темами, прикінцева частина з плануванням оцінювання. Завантажте .docx або скопіюйте таблиці; у меню «Експорт» є також Excel. Щоб продовжити роботу на іншому пристрої, збережіть файл проєкту (меню «Проєкт»)."
 };
 function addHint(n){
-  const m=$("#main"); if(!m || S.ui.noHints || (n===1 && !S.outcomes.length)) return;
-  m.insertAdjacentHTML("afterbegin", `<div class="hintbar" role="note"><span class="hi">i</span><p>${esc(HINTS[n])}</p><button class="btn small ghost" data-hidehints="1" title="Сховати підказки на всіх кроках">Сховати</button></div>`);
+  const m=$("#main"); document.querySelector(".helpbtn")?.setAttribute("aria-pressed", String(!!S.ui.hintOpen)); if(!m || !S.ui.hintOpen || (n===1 && !S.outcomes.length)) return;
+  m.insertAdjacentHTML("afterbegin", `<div class="hintbar" role="note"><span class="hi">i</span><p>${esc(HINTS[n])}</p><button class="btn small ghost" data-hidehints="1" title="Сховати підказку">Сховати</button></div>`);
 }
 for(const [n,name] of [[1,"renderStep1"],[2,"renderStep2"],[3,"renderAssess"],[4,"renderFrame"],[5,"renderStep3"]]){
   const orig = window[name] || eval(name);
