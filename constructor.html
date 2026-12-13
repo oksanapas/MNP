@@ -2655,6 +2655,7 @@ function accState(k){ const F=S.frame||{};
   const v=(F[k]||"").trim(); return !v?"none":(v.includes(TODO)?"todo":"ok"); }
 const ACC_MARK={ok:"✓",todo:"…",none:"○"}, ACC_TIP={ok:"заповнено",todo:"є незаповнене «…»",none:"порожньо"};
 function accordionize(){
+  window._accBuilt=Date.now();   // sections opened by a re-render must not scroll the page
   const list=[...document.querySelectorAll("#main .frpanel > .frf")].filter(el=>accKey(el));
   if(!list.length) return;
   if(S.ui.frOpen===undefined) S.ui.frOpen=accKey(list[0]);
@@ -2674,7 +2675,7 @@ function accordionize(){
 function accUpdate(k){ const sm=document.querySelector(`details.acc[data-acc="${k}"] .accmk`); if(!sm) return; const st=accState(k); sm.className="accmk s-"+st; sm.textContent=ACC_MARK[st]; sm.title=ACC_TIP[st];
   const P=stepProgress()[4]; const b=document.querySelector(".accprog"); if(b){ b.querySelector("i").style.width=Math.round(P.d/P.t*100)+"%"; b.querySelector("span").textContent=`Готовність: ${P.d} з ${P.t} розділів · незаповнене в документ не потрапляє`; } }
 document.addEventListener("toggle", e=>{ const d=e.target; if(!d.matches?.("details.acc")) return;
-  if(d.open){ S.ui.frOpen=d.dataset.acc; document.querySelectorAll("details.acc[open]").forEach(x=>{ if(x!==d) x.open=false; }); save(); d.querySelectorAll(".frta").forEach(autosize); setTimeout(()=>{ const r=d.getBoundingClientRect(); if(r.top<60) window.scrollBy(0,r.top-70); },0); }
+  if(d.open){ S.ui.frOpen=d.dataset.acc; document.querySelectorAll("details.acc[open]").forEach(x=>{ if(x!==d) x.open=false; }); save(); d.querySelectorAll(".frta").forEach(autosize); if(Date.now()-(window._accBuilt||0)>400) setTimeout(()=>{ const r=d.getBoundingClientRect(); if(r.top<60) window.scrollBy(0,r.top-70); },0); }
   else if(S.ui.frOpen===d.dataset.acc){ S.ui.frOpen=null; save(); } }, true);
 window.addEventListener("resize", ()=>{ clearTimeout(window._fitT); window._fitT=setTimeout(()=>document.querySelectorAll(".frta, .prog textarea").forEach(autosize),100); });
 /* blocks of the introductory / final parts for the preview and Word */
@@ -3541,7 +3542,9 @@ document.addEventListener("click", async e=>{
   if((b=c("[data-kpdel]"))){ const [i,ck,j]=b.dataset.kpdel.split("|"); const L=lines(((S.frame.comp||{})[i]||{})[ck]); L.splice(+j,1); kpSet(i,ck,L); kpRerender(); return; }
   if((b=c("[data-kpadd]"))){ const [i,ck]=b.dataset.kpadd.split("|"); const L=lines(((S.frame.comp||{})[i]||{})[ck]); kpSet(i,ck,L.concat("новий пункт")); kpRerender();
     const el=document.querySelector(`[data-kpedit="${i}|${ck}|${L.length}"]`); if(el){ el.focus(); document.getSelection().selectAllChildren(el); } return; }
-  if((b=c("[data-kpoff]"))){ const cmp=S.frame.comp=S.frame.comp||{}; const i=b.dataset.kpoff; cmp[i]=cmp[i]||{}; cmp[i].off=!cmp[i].off; if(!cmp[i].off) delete cmp[i].off; save(); kpRerender(); updateSteps(); return; }
+  if((b=c("[data-kpoff]"))){ const cmp=S.frame.comp=S.frame.comp||{}; const i=b.dataset.kpoff; cmp[i]=cmp[i]||{}; cmp[i].off=!cmp[i].off; if(!cmp[i].off) delete cmp[i].off; save();
+    const top=b.getBoundingClientRect().top; kpRerender(); updateSteps();
+    const nb=document.querySelector(`[data-kpoff="${i}"]`); if(nb){ const acc=nb.closest("details"); if(acc && !acc.open) acc.open=true; window.scrollBy(0, nb.getBoundingClientRect().top-top); nb.focus({preventScroll:true}); } return; }
   if((b=c("[data-kpsug]"))){ const A=progActs(); if(!A.length){ toast("У темах ще немає видів діяльності (крок 2)."); return; } const cmp=S.frame.comp=S.frame.comp||{}; let n=0;
     const idx = b.dataset.kpsug==="all" ? KEY_COMP.map((_,i)=>i).filter(i=>!(cmp[i]||{}).off && lines((cmp[i]||{}).u||"").length && !((cmp[i]||{}).impl||"").trim()) : [+b.dataset.kpsug];
     const SC=kpScores(A); for(const i of idx){ const t=kpSuggest(i,A,SC); if(t){ cmp[i]=cmp[i]||{}; cmp[i].impl=t; n++; } }
