@@ -1635,6 +1635,10 @@ function linkHints(r){
     if(hit.size && hit.size<K.length) out.set(i,hit); });   // a hint that fits every outcome of the row says nothing
   return out;
 }
+/* the full words of the activity behind the matched stems: «суспільства», not «суспі…» */
+function hintWords(t, stems){ const W=(t.match(/[A-Za-zА-ЯІЇЄҐа-яіїєґ’']{4,}/g)||[]); const out=[];
+  for(const st of stems){ if(st.includes(" ")){ out.push(st); continue; } const w=W.find(x=>norm(x).startsWith(st)) || W.find(x=>norm(x).includes(st)); out.push(w ? w.toLowerCase() : st+"…"); }
+  return [...new Set(out)]; }
 function linksHTML(r){
   const A=rowAlign(r); const K=rkeys(r); if(!A.L.length) return "";
   if(!K.length) return `<div class="links"><div class="lh">Зв’язок з орієнтирами</div><div class="lrow nolink"><span class="lt">Видів діяльності: ${A.L.length} — ні з чим не зіставлені.</span></div><div class="tiny muted">Біля результатів навчання ще немає індексів орієнтирів. Зіставте результат зі стандартом (${ico("target")} біля результату) — тоді з ним можна буде зіставити види діяльності.</div></div>`;
@@ -1643,7 +1647,7 @@ function linksHTML(r){
     ${anyH?`<div class="tiny muted" style="margin-bottom:2px">Пунктиром підсвічено орієнтири зі спільними словами — це лише підказка.</div>`:""}
     ${A.L.map((x,i)=>`<div class="lrow ${x.codes.length?"":"nolink"}"><span class="lv lv${x.lv}" title="${x.lv?"Рівень "+x.lv+": "+LEVELS[x.lv]:"Рівень не визначено"}">${x.lv||"?"}</span>
       <span class="lt">${esc(x.t)}</span>
-      <span class="lc">${K.map(c=>{ const on=x.codes.includes(c); const h=!on && H.get(i)?.get(c); return `<button class="lchip${h?" hint":""}${MF&&!isUx(c)?" f":""}${isUx(c)?" ux":""}" ${MF&&!isUx(c)?`style="--fc:${fcol(parseCode(c)?.subj||"")}"`:""} aria-pressed="${on}" data-link="${i}" data-code="${esc(c)}" data-r="${r.id}" title="${esc(isUx(c)?"Результат автора Р"+uxNo(r,c)+": "+keyText(r,c):c+" "+ocText(c))}${h?"\n\nПідказка: "+esc(h.map(w=>w.includes(" ")?w:w+"…").join(", ")):""}">${isUx(c)?"Р"+uxNo(r,c):esc(codeLabel(c,MF))}</button>`; }).join("")}</span></div>`).join("")}
+      <span class="lc">${K.map(c=>{ const on=x.codes.includes(c); const h=!on && H.get(i)?.get(c); return `<button class="lchip${h?" hint":""}${MF&&!isUx(c)?" f":""}${isUx(c)?" ux":""}" ${MF&&!isUx(c)?`style="--fc:${fcol(parseCode(c)?.subj||"")}"`:""} aria-pressed="${on}" data-link="${i}" data-code="${esc(c)}" data-r="${r.id}" title="${esc(isUx(c)?"Результат автора Р"+uxNo(r,c)+": "+keyText(r,c):c+" "+ocText(c))}${h?"\n\nПідказка — спільні слова: "+esc(hintWords(x.t,h).join(", ")):""}">${isUx(c)?"Р"+uxNo(r,c):esc(codeLabel(c,MF))}</button>`; }).join("")}</span></div>`).join("")}
   </div>`;
 }
 function ocStatusHTML(r, c, A){
@@ -2399,10 +2403,9 @@ function kpSource(i, ck){ const lv=S.frame.kpLv || levelFor(S.outcomes.map(o=>o.
   for(const f of [...new Set(frFields().map(f=>f==="ІНО"?"МОВ":f))]) for(const t of (FIELDS?.kp?.[f]?.[lv]?.[k]?.[ck]||[])){ const n=norm(t); if(!m.has(n)) m.set(n,[]); m.get(n).push(f); }
   return m; }
 function kpWarnHTML(A){ const R=compRows().filter(r=>!r.off); const noImpl=R.filter(r=>lines(r.u).length && !r.impl.trim()).length;
-  let unsup=0; if(A.length) for(const r of R) for(const t of lines(r.u)) if(!kpItemSupport(t,A).length) unsup++;
-  if(!noImpl && !unsup) return "";
-  return `<div class="kpwarn">${noImpl?`Для ${noImpl} компетентностей ще не описано, як вони реалізуються в програмі. Формулювання зі стандарту в програму не потрапляють — потрібна колонка «Як реалізується в програмі».`:""}
-    ${unsup&&A.length?` ${unsup} пунктів зі стандарту не підкріплено видами діяльності тем (позначено «у темах не знайдено») — їх варто вилучити або додати відповідну діяльність.`:""}${!A.length?" У темах ще немає видів діяльності (крок 2), тому підібрати відповідності не вдасться.":""}</div>`; }
+  if(!noImpl) return "";
+  return `<div class="kpwarn">${noImpl?`Для ${noImpl} компетентностей ще не описано, як вони реалізуються в програмі. Формулювання зі стандарту в програму не потрапляють — лише колонка «Як реалізується в програмі».`:""}
+${!A.length?" У темах ще немає видів діяльності (крок 2), тому підібрати відповідності не вдасться.":""}</div>`; }
 function kpCell(i, ck, r, A){ const L=lines(r[ck]); const src=frFields().length>1 ? kpSource(i,"u") : new Map(); const srcS=frFields().length>1 ? kpSource(i,"s") : new Map();
   return `<div class="kpcell">${L.map((t,j)=>{ const fs=src.get(norm(t))||srcS.get(norm(t))||[]; const sup=A&&A.length?kpItemSupport(t,A):null;
     return `<div class="kpi${sup&&!sup.length?" nosup":""}"><span class="kpt" contenteditable="plaintext-only" spellcheck="true" data-kpedit="${i}|${ck}|${j}" title="Клацніть, щоб відредагувати">${esc(t)}</span>${fs.map(f=>`<span class="kpf" title="${esc(fieldName(f))}">${esc(f)}</span>`).join("")}${sup?`<span class="kps${sup.length?"":" no"}" title="${sup.length?"Схожі види діяльності є в темах":"Схожих видів діяльності в темах не знайдено"}">${sup.length?"теми "+sup.slice(0,4).join(", ")+(sup.length>4?"…":""):"у темах не знайдено"}</span>`:""}<button class="kpx" data-kpdel="${i}|${ck}|${j}" title="Вилучити пункт" aria-label="Вилучити пункт">${ico("x")}</button></div>`; }).join("")}
