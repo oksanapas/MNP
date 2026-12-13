@@ -1282,7 +1282,7 @@ function nameCase(t){ t=String(t||""); const L=t.match(/[A-Za-zА-ЯІЇЄҐа-�
   return out.replace(/(^|[.!?]\s+|«|")([^A-Za-zА-ЯІЇЄҐа-яіїєґ0-9]*?)([a-zа-яіїєґ])/g,(m,p,q,ch)=>p+q+ch.toUpperCase()).replace(/^([^A-Za-zА-ЯІЇЄҐа-яіїєґ]*)([a-zа-яіїєґ])/,(m,q,ch)=>q+ch.toUpperCase()); }
 function fixNameCase(){ for(const m of S.modules||[]){ const a=nameCase(m.name); if(a!==m.name) m.name=a; for(const t of m.topics||[]){ const b=nameCase(t.name); if(b!==t.name) t.name=b; } }
   const tt=nameCase(S.title); if(tt!==S.title) S.title=tt; }
-function uiV2(){ fixNameCase(); if(!S.ui.v2ui){ S.ui.v2ui=1; S.ui.hintOpen=false; if(!topicById(S.ui.active)) S.ui.active=allTopics()[0]?.id||null; }
+function uiV2(){ fixNameCase(); try{ migrateVals(); }catch(e){} if(!S.ui.v2ui){ S.ui.v2ui=1; S.ui.hintOpen=false; if(!topicById(S.ui.active)) S.ui.active=allTopics()[0]?.id||null; }
   if(!S.ui.v3ui){ S.ui.v3ui=1; S.ui.view="matrix"; S.ui.ocAll=true; } }
 function ensureRows(tid){
   const outs = topicOutcomes(tid).map(o=>o.c); const set=new Set(outs);
@@ -2330,23 +2330,18 @@ const recBtn = (part, what) => `<button class="recbtn" data-arec="${tid}" data-p
   const recTop = recAll.slice(0,3);
   const tab = O.tab==="f" ? "f" : "g";
   h+=`<div class="asec fsec"><h3>Формувальне оцінювання</h3>
-    <div class="fstep"><div class="fsh">1 · Обрано для теми <span class="muted">— це потрапить у програму</span></div>
-      <div class="chosen">${chosen.map(k=>`<span class="chq">${esc(k.split("|")[1])}<span class="chs">${esc(srcShort(k))}</span><button data-af="${esc(k)}" title="Прибрати" aria-label="Прибрати ${esc(k.split("|")[1])}">✕</button></span>`).join("")}${chosen.length?"":`<span class="tiny muted">${recTop.length?"Додайте 1–3 інструменти з рекомендованих нижче або з повного переліку.":"Оберіть 1–3 інструменти з повного переліку нижче."}</span>`}</div></div>
-    <div class="fstep"><div class="fsh" style="display:flex;align-items:center;gap:10px"><span style="flex:1">2 · Рекомендовано <span class="muted">— підібрано за видами діяльності теми</span></span>${recTop.length>1?`<button class="btn small primary" data-aaddrec="${tid}">+ Додати всі ${recTop.length}</button>`:""}</div>
-      ${!all.length?`<p class="tiny muted">У темі ще немає видів діяльності, тому рекомендацій немає. Їх можна додати на кроці 2.</p>`
-        : !recTop.length?`<p class="tiny muted">${chosen.length?"Усі рекомендовані інструменти вже обрано.":"Серед видів діяльності теми не знайшлося прямих збігів з інструментами — оберіть з повного переліку."}</p>`
-        : `<div class="frec">${recTop.map(k=>`<div class="frow"><span class="fstar">★</span><div class="fbody"><div><b>${esc(k.split("|")[1])}</b> <span class="fsrc">${srcOf(k)}</span></div><div class="tiny muted">у темі є: «${esc(rec.f[k][0])}»${rec.f[k].length>1?` і ще ${rec.f[k].length-1}`:""}</div></div><button class="btn small" data-af="${esc(k)}">+ Додати</button></div>`).join("")}</div>${recAll.length>3?`<p class="tiny muted" style="margin:4px 0 0">Ще ${recAll.length-3} рекомендованих позначено ★ у повному переліку.</p>`:""}`}
-    </div>
-    <div class="fstep"><button class="fsh fall" data-aall="1" aria-expanded="${!!O.all}">3 · Усі інструменти <span class="muted">— якщо хочете обрати інше</span><span class="chev">${O.all?"▴":"▾"}</span></button>
-      ${O.all?`<div class="srcarea"><div class="ftabs"><button class="btn small ${tab==="g"?"primary":""}" data-atab="g">${FB.length>1?"Путівники галузей":"Путівник галузі"}</button><button class="btn small ${tab==="f"?"primary":""}" data-atab="f">FormA за етапами</button><input type="search" class="fsearch" data-asearch placeholder="Пошук" aria-label="Пошук інструмента"></div>
-        ${starNote}
+    <p class="tiny muted" style="margin:0 0 8px">Додайте 1–3 інструменти з рекомендованих нижче або з повного переліку.</p>
+    ${chosen.length?`<div class="chosen" style="margin:0 0 10px">${chosen.map(k=>`<span class="chq">${esc(k.split("|")[1])}<span class="chs">${esc(srcShort(k))}</span><button data-af="${esc(k)}" title="Прибрати" aria-label="Прибрати ${esc(k.split("|")[1])}">✕</button></span>`).join("")}</div>`:""}
+    ${!all.length?`<p class="tiny muted">У темі ще немає видів діяльності, тому рекомендацій (★) немає. Їх можна додати на кроці 2.</p>`
+      : recAll.length?`<div class="frec">${recAll.map(k=>`<div class="frow"><span class="fstar">★</span><div class="fbody"><div><b>${esc(k.split("|")[1])}</b> <span class="fsrc">${srcOf(k)}</span></div><div class="tiny muted">у темі є: «${esc(rec.f[k][0])}»${rec.f[k].length>1?` і ще ${rec.f[k].length-1}`:""}</div></div><button class="btn small" data-af="${esc(k)}">+ Додати</button></div>`).join("")}</div>` : ""}
+    <div class="srcarea"><div class="ftabs"><button class="btn small ${tab==="g"?"primary":""}" data-atab="g">${FB.length>1?"Путівники галузей":"Путівник галузі"}</button><button class="btn small ${tab==="f"?"primary":""}" data-atab="f">FormA за етапами</button><input type="search" class="fsearch" data-asearch placeholder="Пошук" aria-label="Пошук інструмента"></div>
+        ${all.length?`<p class="tiny muted">★ — інструмент підтримує діяльність, яку ви обрали для теми (наведіть, щоб побачити яку).</p>`:""}
         ${tab==="g"?`${notes}<p class="tiny muted" style="margin:0 0 8px">Позначка «ГР» показує, для яких груп результатів теми путівник радить вид роботи.</p><div class="strats">${fbHTML}</div>`
-          :`<p class="tiny muted" style="margin:0 0 8px">Методи з каталогу FormA за етапами формувального оцінювання — однакові для всіх галузей.</p><div class="strats">${A_STRAT.map(([sid,name])=>`<div class="strat"><div class="sn"><b>${sid}.</b> ${esc(name)}</div><div class="tchips">${(A_FORMA[sid]||[]).map(tool=>chip(sid+"|"+tool, tool, "Метод з каталогу FormA", true)).join("")}</div></div>`).join("")}</div>`}</div>`:""}
-    </div>
+          :`<p class="tiny muted" style="margin:0 0 8px">Методи з каталогу FormA за етапами формувального оцінювання — однакові для всіх галузей.</p><div class="strats">${A_STRAT.map(([sid,name])=>`<div class="strat"><div class="sn"><b>${sid}.</b> ${esc(name)}</div><div class="tchips">${(A_FORMA[sid]||[]).map(tool=>chip(sid+"|"+tool, tool, "Метод з каталогу FormA", true)).join("")}</div></div>`).join("")}</div>`}</div>
   </div>`;
   const onlyIFO = grs.every(([g])=>!String(g).includes(":"));
   const sRec = grs.some(([g])=>Object.keys(rec.s[g]||{}).length);
-  h+=`<div class="asec"><h3>Підсумкове оцінювання ${sRec?recBtn("s","види підсумкових робіт"):""}</h3><div class="strats">${grs.map(([g,codes])=>{ const I=agInfo(g); const gn=I.G&&!I.prim ? I.G.note[I.g] : "";
+  h+=`<div class="asec"><h3>Підсумкове оцінювання ${sRec?recBtn("s","види підсумкових робіт"):""}</h3><p class="tiny muted" style="margin:0 0 8px">Оберіть принаймні 1 інструмент оцінювання для кожної групи результатів навчання.</p><div class="strats">${grs.map(([g,codes])=>{ const I=agInfo(g); const gn=I.G&&!I.prim ? I.G.note[I.g] : "";
       return `<div class="strat"><div class="sn"><span class="gdot" style="--gc:${agColor(g)}"></span><b>${grLabelHTML(g)}${agName(g)?".":""}</b> ${esc(agName(g))}<div class="tiny muted" style="margin-top:3px">орієнтирів у темі: ${codes.length}</div>${gn?`<div class="tiny muted" style="margin-top:4px">${esc(gn)}</div>`:""}</div><div class="tchips">${agList(g,"sum").map(tool=>{ const ev=(rec.s[g]||{})[tool]; const on=(a.s[g]||[]).includes(tool);
       return `<button class="tchip ${ev?"rec":""}" aria-pressed="${on}" data-as="${esc(g)}|${esc(tool)}" title="${esc(toolDesc(g,tool))}${ev?"\n\nУ темі: "+esc(ev.slice(0,4).join("; ")):""}">${ev?"★ ":""}${esc(tool)}</button>`; }).join("")}</div></div>`; }).join("")}</div>
     ${grs.length>1?`<p class="tiny muted">${onlyIFO?"Можна провести комплексну підсумкову роботу за всіма групами результатів або кілька робіт, наприклад одну для ГР 1 і ГР 2, іншу для ГР 3 і ГР 4.":"Можна провести комплексну підсумкову роботу за всіма групами результатів або кілька робіт для окремих груп."}</p>`:""}
@@ -2413,7 +2408,23 @@ const VAL_THEMES = [
   [/захисту національних|конституційного обов/i,"Готовність до захисту України",["оборон","захист","волонт","домедич","безпек"]],
   [/громадянських компетентностей/i,"Громадянські компетентності",["громад","прав","демократ","спільнот","волонт","ініціатив"]],
   [/громадянськ\S* позиц|патріот/i,"Активна громадянська позиція",["громад","україн","патріот","символ","культур"]]];
-function valList(){ const T=STD_TXT[frLv()]; const seen=new Set(); return (T?.values||[]).map(t=>{ const th=VAL_THEMES.find(([re])=>re.test(t)); let label=th?th[1]:t.split(/[,;]/)[0]; if(seen.has(label)) label=t.split(/[,;]/)[0]; seen.add(label); label=label.charAt(0).toUpperCase()+label.slice(1); return {label, kw: th?th[2]:[], full:t.replace(/[;.]\s*$/,"")}; }); }
+/* card titles per level, in the order of the standard and only from its own words; null — not shown (covered elsewhere in the programme) */
+const VAL_KW={eq:["інклюз","доступн","різнорів","підтримк","адапт"], resp:["вибір","обира","власн","інтерес","самостійн"], child:["гра","ігр","рух","творч"],
+  safe:["безпек","булінг","цькув","правил","довір","взаємод","групах"], health:["здоров","безпек","ергоном","фізичн","харчув","режим","руханк"],
+  social:["рефлекс","емоці","співпрац","відповідальн","команд","чесн"], nature:["довкіл","еколог","природ","сортув","енерг"], land:["довкіл","еколог","природ","рідн","край","місцев"],
+  civic:["громад","україн","патріот","символ","культур"], acad:["джерел","посилан","ліценз","авторськ","доброчес","цитув","плагіат","чесн"],
+  free:["ініціатив","самостійн","проєкт","підприєм","впевнен","лідер","критичн"], think:["аналіз","критичн","аргумент","перевір","достовірн","порівн","висновк","логіч","задач"],
+  dign:["поваг","етик","взаємодопом","співпереж","толерант","кібербул","доброт"], ident:["україн","культур","спадщин","історі","символ"], def:["оборон","захист","волонт","домедич","безпек"]};
+const VAL_LABELS={
+  "14":[["Рівний доступ до якісної освіти без дискримінації","eq"],["Повага до особистості дитини","resp"],["Дитинство, що оберігається","child"],["Безпечний освітній простір, вільний від насильства і цькування","safe"],["Здоров’я і життя дитини, її добробут","health"],["Особистий і соціальний розвиток","social"],["Гармонійна взаємодія з природою, турбота про довкілля","nature"],["Активна громадянська позиція, належність до Української держави","civic"]],
+  "59":[["Повага до особистості учня","resp"],["Рівний доступ до освіти без дискримінації","eq"],["Академічна доброчесність","acad"],["Вільна особистість: самостійність, ініціативність, критичне мислення","free"],["Культура здорового способу життя, добробут","health"],["Освітнє середовище довіри без дискримінації","safe"],["Людська гідність і взаємоповага","dign"],["Активна громадянська позиція, патріотизм","civic"],["Любов до рідного краю, відповідальне ставлення до довкілля","land"]],
+  "1012":[["Повага до особистості здобувача освіти","resp"],["Рівний доступ до освіти без дискримінації","eq"],["Нетерпимість до корупції, академічна доброчесність","acad"],["Вільна особистість: самостійність, ініціативність","free"],["Розуміння важливості розвитку мислення","think"],["Культура здорового способу життя, добробут","health"],["Безпечне освітнє середовище довіри, вільне від насильства і булінгу","safe"],["Любов до рідного краю, відповідальне ставлення до довкілля","land"],["Людська гідність і взаємоповага","dign"],["Українська національна та громадянська ідентичність","ident"],["Готовність до захисту України","def"],null]};
+function valListOld(){ const T=STD_TXT[frLv()]; const seen=new Set(); return (T?.values||[]).map(t=>{ const th=VAL_THEMES.find(([re])=>re.test(t)); let label=th?th[1]:t.split(/[,;]/)[0]; if(seen.has(label)) label=t.split(/[,;]/)[0]; seen.add(label); return label.charAt(0).toUpperCase()+label.slice(1); }); }
+function valList(){ const lv=frLv(); const T=STD_TXT[lv]; const LB=VAL_LABELS[lv]; return (T?.values||[]).map((t,i)=>{ const L=LB?LB[i]:undefined; if(L===null) return null;
+    const label = L ? L[0] : (t.split(/[,;]/)[0].replace(/^./,c=>c.toUpperCase())); return {label, kw: L?VAL_KW[L[1]]:[], full:t.replace(/[;.]\s*$/,"")}; }).filter(Boolean); }
+/* earlier saves kept the old shared card titles: move what the author wrote to the new title of the same item */
+function migrateVals(){ const F=S.frame; if(!F||!F.vals||F.valsV===2) return; const lv=frLv(); const T=STD_TXT[lv]; if(!T) return; const old=valListOld(); const LB=VAL_LABELS[lv]||[];
+  const nv={}; for(const [k,v] of Object.entries(F.vals)){ const i=old.indexOf(k); const L=i>=0?LB[i]:undefined; if(L===null) continue; nv[L?L[0]:k]=v; } F.vals=nv; F.valsV=2; }
 function valSuggest(v){ const A=progActs(); const M=A.map(a=>({...a, k:v.kw.filter(w=>kpHasKw(a.w,w)).length})).filter(a=>a.k>0).sort((x,y)=>y.k-x.k).slice(0,4); if(!M.length) return "";
   const by=new Map(); for(const a of M){ if(!by.has(a.tid)) by.set(a.tid,{num:a.num,name:a.name,L:[]}); by.get(a.tid).L.push(a.line); }
   return [...by.values()].map(b=>`тема ${b.num} «${b.name}»: ${b.L.map(lcFirst).join("; ")}`).join("; ")+"."; }
@@ -2441,7 +2452,7 @@ function stdInsert(kind){ const lv=frLv(), T=STD_TXT[lv]; if(!T) return [];
   const fs=frFields();
   if(kind==="aim"){ return [...new Set(fs.map(f=>f==="ІНО"?"МОВ":f))].map(f=>T.aims[f]).filter(Boolean); }
   if(kind==="tasks"){ return fs.flatMap(f=>(T.groups[f]||[]).map(cap)); }
-  if(kind==="values"){ return T.values.slice(); }
+  if(kind==="values"){ const LB=VAL_LABELS[lv]; return T.values.filter((t,i)=>!LB||LB[i]!==null); }
   return []; }
 const compRows = () => KEY_COMP.map((k,i)=>{ const c=(S.frame.comp||{})[i]||{};
   if((c.s||"").trim()){ c.u=[...new Set([...lines(c.u||""), ...lines(c.s)])].join("\n"); delete c.s; }           // one list: skills, then attitudes
@@ -3484,7 +3495,7 @@ document.addEventListener("click", async e=>{
   if((b=c("[data-aall]"))){ const O=S.ui.aOpen=S.ui.aOpen||{}; O.all=!O.all; save(); rerenderAssess(); return; }
   if((b=c("[data-atab]"))){ const O=S.ui.aOpen=S.ui.aOpen||{}; O.tab=b.dataset.atab; O.all=true; save(); rerenderAssess(); return; }
   if((b=c("[data-aaddrec]"))){ const tid=b.dataset.aaddrec; const a=aState(tid); const rec=assessRecommend(tid); const FB=fieldBlocks(tid);
-    const keys=[...FB.flatMap(B=>B.tools.map(x=>"g:"+B.f+"|"+x.tool)), ...A_STRAT.flatMap(([sid])=>(A_FORMA[sid]||[]).map(t=>sid+"|"+t))].filter(k=>rec.f[k]&&!a.f.includes(k)).sort((x,y)=>rec.f[y].length-rec.f[x].length).slice(0,3);
+    const keys=[...FB.flatMap(B=>B.tools.map(x=>"g:"+B.f+"|"+x.tool)), ...A_STRAT.flatMap(([sid])=>(A_FORMA[sid]||[]).map(t=>sid+"|"+t))].filter(k=>rec.f[k]&&!a.f.includes(k)).sort((x,y)=>rec.f[y].length-rec.f[x].length);
     a.f=a.f.concat(keys); save(); rerenderAssess(); toast("Додано рекомендовані інструменти: перегляньте й приберіть зайве"); return; }
   if((b=c("[data-af]"))){ const a=aState(S.ui.t3); const k=b.dataset.af; a.f = a.f.includes(k) ? a.f.filter(x=>x!==k) : a.f.concat(k); save(); rerenderAssess(); return; }
   if((b=c("[data-as]"))){ const a=aState(S.ui.t3); const [g,tool]=b.dataset.as.split("|"); const l=a.s[g]||[]; a.s[g] = l.includes(tool) ? l.filter(x=>x!==tool) : l.concat(tool); save(); rerenderAssess(); return; }
