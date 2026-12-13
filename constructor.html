@@ -1603,16 +1603,35 @@ const shortCode = c => c.replace(/^\d+\s+\S+\s+/,"");
 const multiField = codes => new Set(codes.map(c=>parseCode(c)?.subj).filter(Boolean)).size>1;
 const codeLabel = (c, multi) => multi ? (parseCode(c)?.subj||"")+" "+shortCode(c) : shortCode(c);
 /* link hints: only where the wording of an activity and an outcome clearly share specific words */
-const LK_STOP=new Set(["основ","різни","власн","інших","також","метою","метод","спосо","викор","засто","створ","робот","прост","певни","задач","задан","різно","можли","засоб","особл","обран","навча","відпо","прикл","навод","поясн","визна","опису","розпі","предм","галуз","потре","допом","вплив","сприя","зокре","можна","оціню","дослі","розро","порів","викон","тощо","форма","предс","резул","корис"]);
+const LK_STOP=new Set(["основ","різни","власн","інших","також","метою","метод","спосо","викор","засто","створ","робот","прост","певни","задач","задан","різно","можли","засоб","особл","обран","навча","відпо","прикл","навод","поясн","визна","опису","розпі","предм","галуз","потре","допом","вплив","сприя","зокре","можна","оціню","дослі","розро","порів","викон","тощо","форма","предс","резул","корис","ураху","щодо","пов’я","харак","особи","розви","прояв","різних","інфор","діяль","учням","учнів","собою","своїх","свого","своєї"]);
 const lkWords = t => [...new Set((norm(t).match(/[a-zа-яіїєґ’]{4,}/g)||[]).map(w=>w.slice(0,5)).filter(w=>!LK_STOP.has(w)))];
 let LK_DF=null, LK_N=0;
 function lkDF(){ if(LK_DF && LK_N===S.outcomes.length) return LK_DF; LK_DF=new Map(); LK_N=S.outcomes.length; for(const o of S.outcomes) for(const w of lkWords(o.t)) LK_DF.set(w,(LK_DF.get(w)||0)+1); return LK_DF; }
+const rowTid = r => { for(const [tid,R] of Object.entries(S.rows||{})) if(R.includes(r)) return tid; return null; };
+/* an activity line that matches the directory brings the directory's own links (codes or verb stems of outcomes) */
+let ACT_BG=null;
+function actMatch(line){ const n=norm(line).replace(/[.\s]+$/,""); if(!n) return null;
+  const L=allActs(); const ex=L.find(a=>norm(a.n).replace(/[.\s]+$/,"")===n); if(ex) return ex;
+  if(!ACT_BG || ACT_BG.n!==L.length){ ACT_BG={n:L.length, m:new Map()}; }
+  const bg=bigrams(n); let best=null, bs=0.72;
+  for(const a of L){ if(!a.k && !a.v) continue; let g=ACT_BG.m.get(a); if(!g){ g=bigrams(a.n); ACT_BG.m.set(a,g); } const d=dice(bg,g); if(d>bs){ bs=d; best=a; } }
+  return best; }
 function linkHints(r){
-  const out=new Map(); const K=rkeys(r); if(!K.length) return out;
+  const out=new Map(); const K=rkeys(r); if(!K.length) return out; const tid=rowTid(r);
   const df=lkDF(); const lim=Math.max(3, LK_N*0.08);           // words found in more than ~8% of outcomes are too general
-  const oW=new Map(K.map(c=>[c, new Set(lkWords(keyText(r,c)).filter(w=>(df.get(w)||0)<=lim))]));
+  /* compare with the standard wording and with the author's own wording kept by the index */
+  const txt = c => isUx(c) ? keyText(r,c) : [ocText(c), stdText(c)||"", tid?ocTT(tid,c):""].join(" ");
+  const oW=new Map(K.map(c=>[c, new Set(lkWords(txt(c)).filter(w=>(df.get(w)||0)<=lim))]));
   actLines(r).forEach((t,i)=>{ const aw=lkWords(t); const hit=new Map();
-    for(const [c,ws] of oW){ const sh=aw.filter(w=>ws.has(w)); if(sh.length>=3 || (sh.length>=2 && sh.some(w=>(df.get(w)||0)<=3))) hit.set(c,sh); }
+    /* weigh shared words by rarity: one word found in a single outcome, or two fairly rare ones, are enough; keep the strongest few */
+    const N=Math.max(LK_N,8), sc=[];
+    for(const [c,ws] of oW){ const sh=aw.filter(w=>ws.has(w)); if(!sh.length) continue; const score=sh.reduce((s,w)=>s+Math.log(N/Math.max(1,df.get(w)||1)),0); sc.push([c,sh,score]); }
+    sc.sort((x,y)=>y[2]-x[2]); const top=sc[0]?.[2]||0; const need=Math.log(N)*0.75;
+    for(const [c,sh,score] of sc.slice(0,3)) if(score>=need && score>=top*0.7) hit.set(c,sh);
+    const a=actMatch(t);
+    /* the directory's topic-level codes are too broad for one line; only its verb stems are precise enough */
+    if(a && a.v){ const vs=a.v.map(norm);
+      for(const c of K){ if(isUx(c)) continue; const m=vs.filter(v=>norm(txt(c)).includes(v)); if(m.length){ const prev=hit.get(c)||[]; hit.set(c, [...new Set(prev.concat(m))]); } } }
     if(hit.size && hit.size<K.length) out.set(i,hit); });   // a hint that fits every outcome of the row says nothing
   return out;
 }
@@ -1624,7 +1643,7 @@ function linksHTML(r){
     ${anyH?`<div class="tiny muted" style="margin-bottom:2px">Пунктиром підсвічено орієнтири зі спільними словами — це лише підказка.</div>`:""}
     ${A.L.map((x,i)=>`<div class="lrow ${x.codes.length?"":"nolink"}"><span class="lv lv${x.lv}" title="${x.lv?"Рівень "+x.lv+": "+LEVELS[x.lv]:"Рівень не визначено"}">${x.lv||"?"}</span>
       <span class="lt">${esc(x.t)}</span>
-      <span class="lc">${K.map(c=>{ const on=x.codes.includes(c); const h=!on && H.get(i)?.get(c); return `<button class="lchip${h?" hint":""}${MF&&!isUx(c)?" f":""}${isUx(c)?" ux":""}" ${MF&&!isUx(c)?`style="--fc:${fcol(parseCode(c)?.subj||"")}"`:""} aria-pressed="${on}" data-link="${i}" data-code="${esc(c)}" data-r="${r.id}" title="${esc(isUx(c)?"Результат автора Р"+uxNo(r,c)+": "+keyText(r,c):c+" "+ocText(c))}${h?"\n\nПідказка: спільні слова — "+esc(h.map(w=>w+"…").join(", ")):""}">${isUx(c)?"Р"+uxNo(r,c):esc(codeLabel(c,MF))}</button>`; }).join("")}</span></div>`).join("")}
+      <span class="lc">${K.map(c=>{ const on=x.codes.includes(c); const h=!on && H.get(i)?.get(c); return `<button class="lchip${h?" hint":""}${MF&&!isUx(c)?" f":""}${isUx(c)?" ux":""}" ${MF&&!isUx(c)?`style="--fc:${fcol(parseCode(c)?.subj||"")}"`:""} aria-pressed="${on}" data-link="${i}" data-code="${esc(c)}" data-r="${r.id}" title="${esc(isUx(c)?"Результат автора Р"+uxNo(r,c)+": "+keyText(r,c):c+" "+ocText(c))}${h?"\n\nПідказка: "+esc(h.map(w=>w.includes(" ")?w:w+"…").join(", ")):""}">${isUx(c)?"Р"+uxNo(r,c):esc(codeLabel(c,MF))}</button>`; }).join("")}</span></div>`).join("")}
   </div>`;
 }
 function ocStatusHTML(r, c, A){
@@ -2326,7 +2345,7 @@ const recBtn = (part, what) => `<button class="recbtn" data-arec="${tid}" data-p
   const srcOf = k => { if(k.startsWith("g:")){ const f=k.slice(2).split("|")[0]; return (multi?ftag(f):"")+"путівник"; } const sid=k.split("|")[0]; const st=A_STRAT.find(x=>x[0]===sid); return `FormA · етап ${esc(sid)}${st?" «"+esc(st[1])+"»":""}`; };
   const srcShort = k => { if(k.startsWith("g:")){ const f=k.slice(2).split("|")[0]; return multi?"путівник "+f:"путівник"; } return "FormA · етап "+k.split("|")[0]; };
   const chosen = a.f.filter(k=>fbKeys.has(k)||faKeys.has(k));
-  const recAll = [...fbKeys, ...faKeys].filter(k=>rec.f[k] && !a.f.includes(k)).sort((x,y)=>rec.f[y].length-rec.f[x].length);
+  const recAll = [...fbKeys].filter(k=>rec.f[k] && !a.f.includes(k)).sort((x,y)=>rec.f[y].length-rec.f[x].length);
   const recTop = recAll.slice(0,3);
   const tab = O.tab==="f" ? "f" : "g";
   h+=`<div class="asec fsec"><h3>Формувальне оцінювання</h3>
