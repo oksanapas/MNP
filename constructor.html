@@ -642,6 +642,12 @@ header .hbar .pop button#btnLoad{font-weight:600}
 .req{color:#c62828;font-weight:700;margin-left:3px}
 details.acc>summary .req{margin-left:-8px}
 details.acc>summary .reqc,details.acc>summary .optl{margin-left:-4px}
+.dxfl{max-height:340px;overflow:auto;margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:4px 6px;background:var(--panel)}
+.dxfp{display:flex;gap:8px;align-items:flex-start;padding:3px 0;border-bottom:1px dashed var(--line);font-size:12.5px}
+.dxfp select{flex:none;width:210px;font:inherit;font-size:12px}
+.dxfp.off .dxft{color:var(--muted);text-decoration:line-through}
+.dxft.bul{padding-left:14px}
+.imptext{margin:6px 0 10px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 .optnote{font-size:13px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 10px}
 .uxaddb{display:inline-block;margin-top:6px}
 .reqc{font-size:12px;color:var(--muted);font-weight:400;margin-left:6px}
@@ -1091,7 +1097,7 @@ function stepProgress(){
   const f3=t3.filter(t=>{ const a=(S.assess||{})[t.id]; return a && ((a.f||[]).length || Object.values(a.s||{}).some(l=>l.length)); }).length;
   out[3]={d:f3, t:t3.length, tip:`Тем із запланованим оцінюванням: ${f3} з ${t3.length}`};
   const F=S.frame||{}; const cov4=stdCoverage(); const keys=["concept","aim","tasks","values","skills","structure","org","strategy","methods","assessNote","resources"].concat(cov4&&cov4.miss.length?["partner"]:[]);   // only what the requirements make compulsory
-  const f4=keys.filter(k=>k==="values" ? valState()==="ok" : k==="skills" ? skState()==="ok" : ((F[k]||"").trim() && !(F[k]||"").includes(TODO))).length + (Object.values(F.comp||{}).some(x=>!x.off && (x.impl||"").trim())?1:0);
+  const f4=keys.filter(k=>k==="values" ? valState()==="ok" : k==="skills" ? skState()==="ok" : ((F[k]||"").trim() && !(F[k]||"").includes(TODO))).length + ((Object.values(F.comp||{}).some(x=>!x.off && (x.impl||"").trim()) || (F.compText||"").trim())?1:0);
   const f4m=f4+(metaFilled()?1:0);
   out[4]={d:f4m, t:keys.length+2, tip:`Заповнено обов’язкових розділів вступної і прикінцевої частин (разом із реквізитами): ${f4m} з ${keys.length+2}`};
   return out; }
@@ -2489,12 +2495,13 @@ const SKILL_PT = {"14":"пункт 10","59":"пункт 9","1012":"пункт 10
 const SKILL_KW = [["текст","читан","джерел","інформац","прочит"],["висловл","обговор","презент","дискус","есе","поясн","розповід"],["аналіз","порівн","оціню","достовір","критичн","перевір"],["обґрунт","аргумент","доведен","висновк","поясн"],["створ","творч","проєкт","дизайн","ідей","вигад"],["ініціат","проєкт","самостійн","лідер","пропон"],["емоці","рефлекс","самооцін","конфлікт","почутт"],["ризик","безпек","небезпе","захист"],["рішен","вибір","обира","планув","вибира"],["задач","проблем","гіпотез","дослідж","алгоритм","розв"],["груп","пар","команд","спільн","співпрац","взаємо"]];
 function skList(){ const T=SKILL_TXT[frLv()]||SKILL_TXT["59"]; return T.map((t,i)=>{ const lab=t.split(/,\s*(?:що|тобто)\s/)[0]; return {label:lab.charAt(0).toUpperCase()+lab.slice(1), full:t, kw:SKILL_KW[i]||[]}; }); }
 function skState(){ const F=S.frame||{}; const V=skList().map(v=>v.label); const sel=Object.keys(F.skills||{}).filter(k=>V.includes(k));
-  if(!sel.length) return "none"; return sel.every(k=>(F.skills[k]||"").trim() && !F.skills[k].includes(TODO)) ? "ok" : "todo"; }
+  if(!sel.length) return (F.skillsText||"").trim()?"ok":"none"; return sel.every(k=>(F.skills[k]||"").trim() && !F.skills[k].includes(TODO)) ? "ok" : "todo"; }
 function skSumHTML(){ const F=S.frame; const sel=skList().filter(v=>v.label in (F.skills||{})); if(!sel.length) return ""; const miss=sel.filter(v=>!(F.skills[v.label]||"").trim()).length;
   return `<div class="tiny ${miss?"warnline":"muted"}" style="margin:6px 0">Обрано ${sel.length} з ${skList().length}${miss?` · для ${miss} ще не описано, як ${miss===1?"воно формується":"вони формуються"}`:""}</div>`; }
 function skillsHTML(){ const F=S.frame; F.skills=F.skills||{}; const L=skList(); const lv=frLv();
   return `<div class="frf" id="skForm"><label><b>Наскрізні вміння</b></label>
     <div class="tiny muted">Програма має охоплювати формування наскрізних у всіх ключових компетентностях умінь (${SKILL_PT[lv]} ${esc(STD_LV_GEN[lv])}). Позначте вміння, яким курс сприяє, і опишіть, через які теми й види діяльності.</div>
+    ${(F.skillsText||"").trim()?`<div class="imptext"><div class="tiny" style="font-weight:600;color:var(--muted)">Текст програми (з імпорту) <span style="font-weight:400">— іде в документ дослівно; можна редагувати або очистити</span></div><textarea class="frta" data-fr="skillsText" rows="4">${esc(F.skillsText)}</textarea></div>`:""}
     <div class="valgrid">${L.map(v=>{ const on=v.label in F.skills;
       return `<div class="valcard${on?" on":""}"><label title="${esc(v.full)}"><input type="checkbox" data-sk="${esc(v.label)}" ${on?"checked":""}><span><b>${esc(v.label)}</b><span class="tiny muted">${esc(short(v.full.slice(v.full.search(/(що|тобто)\s/)),110))}</span></span></label>
         ${on?`<div class="valimpl"><div class="tiny" style="font-weight:600;color:var(--muted)">Як формується в програмі</div><textarea class="frta" rows="2" data-skimpl="${esc(v.label)}" placeholder="Теми й види діяльності, у яких учні розвивають це вміння">${esc(F.skills[v.label]||"")}</textarea><button class="linkbtn tiny" data-sksug="${esc(v.label)}">✦ запропонувати з тем</button></div>`:""}</div>`; }).join("")}</div>
@@ -2516,12 +2523,14 @@ function resWarnHTML(texts){ const all=texts.join(" "); const bad=/має\s+уя
   return (bad?`<div class="wwarn">⚠ Уникайте «має уявлення», «намагається»: очікуваний результат має бути таким, щоб можна було виміряти рівень його досягнення.</div>`:"")
    +(soft?`<div class="wnote">«Розуміє» — конкретизуйте у видах діяльності, як учні показують розуміння: пояснюють, наводять приклади, порівнюють, застосовують.</div>`:""); }
 function valState(){ const F=S.frame||{}; const V=valList().map(v=>v.label); const sel=Object.keys(F.vals||{}).filter(k=>V.includes(k)); const P=(F.principles||"").trim();
-  if(!sel.length && !P) return "none"; if(!sel.length) return "todo";
+  const VT=(F.valuesText||"").trim();
+  if(!sel.length && !P) return VT?(VT.includes(TODO)?"todo":"ok"):"none"; if(!sel.length) return VT&&!P.includes(TODO)?"ok":"todo";
   return sel.every(k=>(F.vals[k]||"").trim() && !F.vals[k].includes(TODO)) && !P.includes(TODO) ? "ok" : "todo"; }
 function valuesHTML(){ const F=S.frame; F.vals=F.vals||{}; const L=valList(); const sel=L.filter(v=>v.label in F.vals);
   const miss=sel.filter(v=>!(F.vals[v.label]||"").trim()).length;
   return `<div class="frf" id="valForm"><label><b>Ціннісні орієнтири та принципи, на яких ґрунтується програма</b></label>
     <div class="tiny muted">Оберіть 2–4 цінності ${esc(STD_LV_GEN[frLv()])}, на які програма робить особливий наголос, і опишіть, як саме вони втілюються в темах. Повний перелік цінностей у документ не копіюється — його замінює речення-посилання на стандарт.</div>
+    ${(F.valuesText||"").trim()?`<div class="imptext"><div class="tiny" style="font-weight:600;color:var(--muted)">Текст програми (з імпорту) <span style="font-weight:400">— іде в документ дослівно; можна редагувати або очистити</span></div><textarea class="frta" data-fr="valuesText" rows="4">${esc(F.valuesText)}</textarea></div>`:""}
     <div class="valgrid">${L.map(v=>{ const on=v.label in F.vals;
       return `<div class="valcard${on?" on":""}"><label title="${esc(v.full)}"><input type="checkbox" data-val="${esc(v.label)}" ${on?"checked":""}><span><b>${esc(v.label)}</b><span class="tiny muted">${esc(short(v.full,110))}</span></span></label>
         ${on?`<div class="valimpl"><div class="tiny" style="font-weight:600;color:var(--muted)">Як утілюється в програмі</div><textarea class="frta" rows="2" data-valimpl="${esc(v.label)}" placeholder="Теми й види діяльності, через які учні це проживають">${esc(F.vals[v.label]||"")}</textarea><button class="linkbtn tiny" data-valsug="${esc(v.label)}">✦ запропонувати з тем</button></div>`:""}</div>`; }).join("")}</div>
@@ -2689,6 +2698,7 @@ function renderFrame(){
   const comp=`<div class="frf"><b>Компетентнісний потенціал</b>
     ${FIELDS?`<div class="frkp"><span class="tiny muted">Сірим — уміння й ставлення зі стандарту для обраних галузей і рівня: службова підказка, у програму вона не потрапляє.</span>
       <button class="btn small ghost" data-frkp="all" data-confirm="Повернути тексти стандарту в усіх рядках?">Повернути тексти стандарту</button></div>`:""}<div class="tiny muted">Як предмет / курс сприяє розвитку ключових компетентностей: уміння й ставлення. Клацніть пункт, щоб відредагувати; × вилучає пункт; «+ пункт» додає власний. ${fs.size>1?"Позначка галузі показує, з якого стандарту взято пункт (у документ не потрапляє). ":""}Порожні рядки в документ не потрапляють.</div>
+    ${(F.compText||"").trim()?`<div class="imptext"><div class="tiny" style="font-weight:600;color:var(--muted)">Текст програми про компетентнісний потенціал (з імпорту) <span style="font-weight:400">— іде в документ дослівно; можна редагувати або очистити</span></div><textarea class="frta" data-fr="compText" rows="4">${esc(F.compText)}</textarea></div>`:""}
     ${kpWarnHTML(A)}
     <div class="frkp"><button class="btn small" data-kpsug="all" title="Для порожніх клітинок «Як реалізується в програмі» підібрати теми й види діяльності програми">${ico("spark")}Запропонувати «Як реалізується в програмі»</button></div>
     <table class="frcomp"><thead><tr><th style="width:18%">Ключова компетентність</th><th style="width:38%">Зі стандарту <span class="tiny muted" style="font-weight:400">— уміння й ставлення; робоча колонка, у програму не потрапляє</span></th><th>Як реалізується в програмі <span class="tiny muted" style="font-weight:400">— у програму</span></th></tr></thead><tbody>
@@ -2714,7 +2724,7 @@ function renderFrame(){
 function accKey(el){ if(el.id==="metaForm") return "meta"; if(el.id==="valForm") return "values"; if(el.id==="skForm") return "skills"; if(el.querySelector(".frcomp")) return "comp"; return el.querySelector("[data-fr]")?.dataset.fr || ""; }
 function accState(k){ const F=S.frame||{};
   if(k==="meta") return metaFilled()?"ok":"none";
-  if(k==="comp") return Object.values(F.comp||{}).some(x=>!x.off && (x.impl||"").trim())?"ok":"none";
+  if(k==="comp") return (Object.values(F.comp||{}).some(x=>!x.off && (x.impl||"").trim()) || (F.compText||"").trim())?"ok":"none";
   if(k==="values") return valState();
   if(k==="skills") return skState();
   const v=(F[k]||"").trim(); return !v?"none":(v.includes(TODO)?"todo":"ok"); }
@@ -2759,23 +2769,23 @@ function frameBlocks(){
     if(k==="concept"){ intro.push({h, kind, lines:L(k)}, galuz); continue; }
     if(k==="partner"){ if(L(k).length) intro.push({h, kind, lines:L(k)}); continue; }        // only when filled in
     if(k==="structure"){ intro.push({h, kind, lines:L(k)}); continue; }
-    if(k==="values"){ const V=valList(); const sel=V.filter(v=>v.label in (F.vals||{})); const out=[];
+    if(k==="values"){ const V=valList(); const sel=V.filter(v=>v.label in (F.vals||{})); const out=[...L("valuesText")];
       if(sel.length){ out.push(`Програма ґрунтується на ціннісних орієнтирах ${STD_LV_GEN[frLv()]}. Особливий наголос зроблено на таких із них:`); for(const v of sel) out.push(`${v.label} — ${lcFirst((F.vals[v.label]||"").trim().replace(/\n+/g,"; "))||"…"}`); }
       const P=L("principles"); if(P.length){ out.push("Дидактичні принципи програми:"); out.push(...P); }
       intro.push({h, kind, lines:out}); continue; }
-    if(k==="skills"){ const sel=skList().filter(v=>v.label in (F.skills||{})); const out=[];
+    if(k==="skills"){ const sel=skList().filter(v=>v.label in (F.skills||{})); const out=[...L("skillsText")];
       if(sel.length){ out.push(`Програма сприяє формуванню наскрізних у всіх ключових компетентностях умінь, визначених ${SKILL_PT[frLv()]==="пункт 9"?"пунктом 9":"пунктом 10"} ${STD_LV_GEN[frLv()]}, зокрема:`); for(const v of sel) out.push(`${v.label} — ${lcFirst((F.skills[v.label]||"").trim().replace(/\n+/g,"; "))||"…"}`); }
       intro.push({h, kind, lines:out}); continue; }
-    if(k==="comp"){ const rows=compRows().filter(r=>!r.off && r.impl.trim()); intro.push({h:"Компетентнісний потенціал", kind:"comp", rows}); continue; } intro.push({h, kind, lines:L(k)}); }
+    if(k==="comp"){ const rows=compRows().filter(r=>!r.off && r.impl.trim()); intro.push({h:"Компетентнісний потенціал", kind:"comp", rows, extra:L("compText")}); continue; } intro.push({h, kind, lines:L(k)}); }
   const fin=[]; for(const [k,h,,kind] of FR_FINAL){ fin.push({h, kind, lines: k==="sources" ? ukSort(L(k)) : L(k), assess: k==="assessNote" && F.assessTable!==false}); }
-  const any = [...FR_INTRO,...FR_FINAL].some(x=>x[1] && typeof F[x[0]]==="string" && F[x[0]].trim()) || Object.keys(F.skills||{}).length || compRows().some(r=>!r.off && r.impl.trim());
+  const any = [...FR_INTRO,...FR_FINAL].some(x=>x[1] && typeof F[x[0]]==="string" && F[x[0]].trim()) || ["valuesText","skillsText","compText","principles"].some(k=>(F[k]||"").trim()) || Object.keys(F.skills||{}).length || compRows().some(r=>!r.off && r.impl.trim());
   return {intro, fin, any};
 }
 function blockHTML(b){
   let h=`<h3>${esc(b.h)}</h3>`; const E=t=>esc(t).replace(/…/g,'<mark class="todo-m" title="Замініть «…» своїм текстом">…</mark>');
-  if(b.kind==="comp") return h + (b.rows.length?`<table><thead><tr><th style="width:28%">Ключова компетентність</th><th>Як реалізується в програмі</th></tr></thead><tbody>${b.rows.map(r=>`<tr><td>${esc(r.k)}</td><td>${lines(r.impl).map(l=>`<p>${E(l)}</p>`).join("")}</td></tr>`).join("")}</tbody></table>`:`<p class="e">не заповнено</p>`);
+  if(b.kind==="comp") return h + (b.extra||[]).map(l=>`<p>${E(l)}</p>`).join("") + (b.rows.length?`<table><thead><tr><th style="width:28%">Ключова компетентність</th><th>Як реалізується в програмі</th></tr></thead><tbody>${b.rows.map(r=>`<tr><td>${esc(r.k)}</td><td>${lines(r.impl).map(l=>`<p>${E(l)}</p>`).join("")}</td></tr>`).join("")}</tbody></table>`:(b.extra||[]).length?"":`<p class="e">не заповнено</p>`);
   if(!b.lines.length) return b.assess ? h : h+`<p class="e">не заповнено</p>`;
-  if(b.kind==="list") return h+`<ul>${b.lines.map(l=>`<li>${E(l)}</li>`).join("")}</ul>`;
+  if(b.kind==="list") return h+b.lines.map(l=>/:\s*$/.test(l)?`<p>${E(l)}</p>`:`<ul style="margin:0"><li>${E(l.replace(/^[–-]\s/,""))}</li></ul>`).join("");   // a lead-in sentence «… є:» stays a paragraph
   if(b.kind==="num") return h+`<ol>${b.lines.map(l=>`<li>${E(l)}</li>`).join("")}</ol>`;
   return h+b.lines.map(l=>`<p>${E(l)}</p>`).join("");
 }
@@ -2969,10 +2979,10 @@ function wText(el){ let t=""; const walk=n=>{ for(const c of n.childNodes){ if(c
   return t.replace(/\n{2,}/g,"\n").trim(); }
 function docxItems(body){
   const out=[]; const walk=el=>{ for(const n of wkids(el)){
-      if(n.localName==="p"){ const pPr=wkids(n,"pPr")[0]; let lvl=null;
+      if(n.localName==="p"){ const pPr=wkids(n,"pPr")[0]; let lvl=null; const num=!!(pPr && wkids(pPr,"numPr")[0]);
         if(pPr){ const ol=wkids(pPr,"outlineLvl")[0]; if(ol) lvl=+ol.getAttributeNS(WNS,"val");
           const st=wkids(pPr,"pStyle")[0]; if(lvl===null && st){ const v=st.getAttributeNS(WNS,"val")||""; const m=v.match(/(?:heading|заголовок|^)\s*(\d)$/i); if(m) lvl=+m[1]-1; } }
-        out.push({k:"p", t:wText(n).replace(/\s+/g," ").trim(), lvl}); }
+        out.push({k:"p", t:wText(n).replace(/\s+/g," ").trim(), lvl, num:num || /^\s*[•▪●◦■□➢✓✔‣⁃∙\uE000-\uF8FF]/.test(n.textContent||"")}); }
       else if(n.localName==="tbl") out.push({k:"t", rows:wkids(n,"tr").map(tr=>wkids(tr,"tc").map(tc=>wText(tc)))});
       else if(n.localName==="sdt"){ const c=wkids(n,"sdtContent")[0]; if(c) walk(c); } } };
   walk(body); return out;
@@ -3134,6 +3144,90 @@ function analyseDocx(prog){
 function splitActs(t){ return String(t||"").split("\n").flatMap(l=>l.split(/(?<=[.!?])\s+(?=[А-ЯІЇЄҐA-Z])/))
     .flatMap(l=>/:\s*\S/.test(l) ? [l] : l.split(/;\s+/))   // a list after a colon is kept for «Розгорнути переліки»
     .map(x=>x.trim()).filter(Boolean).join("\n"); }
+/* ---------- importing the explanatory note and the final part: paragraphs → sections of step 4 ---------- */
+const FX_SECS=[["concept","Вступ / авторська концепція"],["aim","Мета"],["tasks","Завдання"],["values","Ціннісні орієнтири"],["skills","Наскрізні вміння"],["comp","Компетентнісний потенціал"],["principles","Принципи"],["structure","Структура курсу"],["org","Способи реалізації та організація"],["partner","Зв’язок з іншими програмами"],["strategy","Стратегія й методичні підходи"],["methods","Методи й технології навчання"],["assessNote","Особливості оцінювання"],["diff","Диференціація та підтримка"],["resources","Ресурси та обладнання"],["sources","Список джерел"],["skip","— не переносити"]];
+/* [pattern, section, strong]: a strong pattern works at the start of any paragraph, the others only in a heading */
+const FX_RULES=[
+  [/^(?:освітн\S*\s+)?мет(?:а|ою)(?=[^а-яіїєґ]|$)|метою (?:навчального предмета|інтегрованого курсу|курсу|програми|вивчення)/i,"aim",true],
+  [/^(?:основн\S*\s+)?завдан|^для (?:реалізації|досягнення) (?:означеної |цієї |зазначеної |поставленої )?мети/i,"tasks",true],
+  [/наскрізн/i,"skills",true],
+  [/компетентнісн\S* потенціал|^формування .{0,80}компетентност/i,"comp",true],
+  [/ціннісн\S* орієнтир/i,"values",true],
+  [/^(?:основн\S*\s+)?принцип|^пріоритет/i,"principles",true],
+  [/^структура|^характеристика (?:навчального )?змісту|^зміст (?:навчального предмета|програми|навчального матеріалу|курсу)/i,"structure",true],
+  [/^(?:шляхи|способи) реалізації|особливості організації|^організація (?:освітнього|навчального)/i,"org",true],
+  [/^зв.?язок з інш|^інш\S* (?:модельн\S* )?програм/i,"partner",false],
+  [/^стратегі|методичн\S* (?:підход|рекомендац)/i,"strategy",false],
+  [/^метод\S*(?: і| й| та)? технолог|^методи навчання|^технології навчання/i,"methods",false],
+  [/оцінюван/i,"assessNote",false],
+  [/диференціац|особлив\S* освітн\S* потреб/i,"diff",false],
+  [/ресурс|обладнан|засоби навчання/i,"resources",false],
+  [/^(?:список (?:використаних )?(?:джерел|літератури)|література|використані джерела)/i,"sources",false]];
+const FX_SKIP=/^(?:\d{1,3}|[IVXІ]{1,4}\.?|міністерство освіти і науки україни|модельна навчальна програма|для закладів загальної середньої освіти|«рекомендовано.*|\(?наказ .*|програма)$/i;
+const FX_BUL=/^\s*(?:[●∙•▪◦·\-–—]|\d{1,2}[).])\s*/;
+const fxHeadLike = it => it.t.length<=110 && (it.lvl!=null || !/[.!?;,]$/.test(it.t) || it.t===it.t.toUpperCase());
+function fxClassify(it){ const head=it.t.slice(0,110);
+  if(/^(?:\d+\.\s*)?(?:вступна частина|пояснювальна записка)\.?$/i.test(it.t)) return {sec:"concept", head:true};
+  for(const [re,sec,strong] of FX_RULES){ if(!re.test(head)) continue; if(strong || fxHeadLike(it)) return {sec, head:fxHeadLike(it) && it.t.length<=90 && !/[:]$/.test(it.t) && !/\.\s+\S/.test(it.t)}; }
+  return null; }
+/* a table of key competences (possibly broken over several pages): rows → competence */
+function fxCompTable(rows){ const out=[]; let cur=null;
+  for(const r of rows){ const a=(r[0]||"").replace(/\s+/g," ").trim(), rest=r.slice(1).map(x=>x.trim()).filter(Boolean);
+    if(/^ключов\S* компетентн/i.test(a)) continue;
+    if(a && cur && /^[a-zа-яіїєґ(]/.test(a) && cur.name!==a){ if(!cur.name.endsWith(a)){ cur.name+=" "+a; cur.keys=fxCompKey(cur.name)||cur.keys; } if(rest.length) cur.text.push(rest[rest.length-1]); continue; }   // the name went on to the next page
+    const k=a ? fxCompKey(a) : null;
+    if(k && (!cur || cur.name!==a)){ cur={name:a, keys:k, text:[]}; out.push(cur); }
+    if(cur && rest.length) cur.text.push(rest[rest.length-1]); }
+  return out; }
+function fxCompKey(a){ const n=norm(a); if(n.length<5) return null; const out=[];
+  KEY_COMP.forEach((k,i)=>{ const kn=norm(k); const ws=kn.split(/\s+/).filter(w=>w.length>4).map(w=>w.slice(0,6)); const hit=ws.filter(w=>n.includes(w)).length; if(ws.length && n.includes(ws[0]) && hit>=Math.min(2,ws.length)) out.push(i); });   // the first, distinctive word must be there
+  if(/рідн/.test(n) && /іноземн/.test(n)) return [1,2];
+  return out.length ? out : null; }
+const fxIsComp = t => t.rows.length>1 && t.rows.slice(0,4).some(r=>fxCompKey((r[0]||"").replace(/\s+/g," "))) ;
+function docxFrame(items){
+  const isProg = it => it.k==="t" && it.rows.some(r=>headerMap(r));
+  const pIdx=items.findIndex(isProg); if(pIdx<0) return null;
+  let lIdx=pIdx; items.forEach((it,i)=>{ if(it.k==="t" && i>lIdx) lIdx=i; });
+  let start=0; const intro=items.slice(0,pIdx);
+  const hi=intro.findIndex(it=>it.k==="p" && it.t.length<60 && /пояснювальна записка|вступна частина/i.test(it.t));
+  if(hi>=0) start=hi; else { const ri=intro.map((it,i)=>it.k==="p" && /рекомендовано|наказ/i.test(it.t)?i:-1).filter(i=>i>=0).pop(); if(ri!=null && ri>=0) start=ri+1; }
+  const paras=[]; let sec="concept"; const compRows=[];
+  const push=(it,part)=>{ if(it.k==="t"){ if(part==="intro" && (fxIsComp(it) || (sec==="comp" && compRows.length && it.rows[0]?.length===compRows[0].length))){ compRows.push(...it.rows); sec="comp"; return; }   // one table broken over pages
+      const first=[...new Set(it.rows[0].map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean))].join(" | ");
+      paras.push({t:"Таблиця: "+short(first,120), rows:it.rows, sec:"skip", table:true}); return; }
+    const t=it.t; if(!t || FX_SKIP.test(t)) return;
+    if(/^(?:[IVXІ]+\.\s*)?основна частина/i.test(t)) return "stop";
+    if(/^автори:?$/i.test(t)) return "stop";
+    const bul=(FX_BUL.test(t) || (it.num && t.length<700)) && !/^\d{1,2}\.\s/.test(t);
+    const c=bul?null:fxClassify(it);
+    if(c){ sec=c.sec; if(c.head) return; }
+    paras.push({t, sec, bul}); };
+  for(let i=start;i<pIdx;i++){ if(push(items[i],"intro")==="stop") break; }
+  const introN=paras.length; sec="skip"; const comp=fxCompTable(compRows);
+  for(let i=lIdx+1;i<items.length;i++){ if(push(items[i],"final")==="stop") break; }
+  let author=""; for(const it of items){ if(it.k!=="p") continue; const m=it.t.match(/\((?:автори|авт\.)\s*([^)]+)\)/i); if(m){ author=m[1].trim(); break; } }
+  if(!author){ const ai=items.findIndex(it=>it.k==="p" && /^автори:?$/i.test(it.t)); if(ai>=0){ const L=[]; for(let i=ai+1;i<items.length && L.length<10;i++){ const t=items[i].t||""; if(!t) continue; if(items[i].k!=="p" || t.length>220) break; L.push(t.split(",")[0].trim()); } author=L.join(", "); } }
+  return {paras, comp, introN, author, on:true}; }
+function fxApply(P, FX){ if(!FX || !FX.on) return; const F=P.frame=P.frame||{}; const by={};
+  for(const p of FX.paras){ if(p.sec==="skip") continue; const L=by[p.sec]=by[p.sec]||[];
+    if(p.table){ for(const r of p.rows){ const u=[...new Set(r.map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean))]; if(u.length) L.push(u.join(" — ")); } continue; }
+    let t=p.t; if(p.bul && !/^\d{1,2}\)/.test(t)){ t=t.replace(FX_BUL,""); const kind=(FR_INTRO.concat(FR_FINAL).find(x=>x[0]===p.sec)||[])[3]; if(kind!=="list") t="– "+t; }
+    L.push(t); }
+  const set=(k,L)=>{ if(L&&L.length) F[k]=L.join("\n"); };
+  for(const [k,L] of Object.entries(by)){
+    if(k==="values") set("valuesText",L); else if(k==="skills") set("skillsText",L); else if(k==="comp") set("compText",L); else set(k,L); }
+  if(FX.comp.length){ const cmp=F.comp=F.comp||{}; for(const c of FX.comp){ for(const i of c.keys){ cmp[i]=cmp[i]||{}; const txt=c.text.join("\n").replace(/\n{2,}/g,"\n").trim(); cmp[i].impl=[cmp[i].impl,txt].filter(Boolean).join("\n"); } } }
+  if(FX.author){ P.meta=P.meta||{}; if(!P.meta.author) P.meta.author=FX.author; }
+  F.imported=true; }
+function dxFrameHTML(){ const FX=DOCX.frame; if(!FX || (!FX.paras.length && !FX.comp.length)) return "";
+  const cnt={}; for(const p of FX.paras) if(p.sec!=="skip") cnt[p.sec]=(cnt[p.sec]||0)+1; if(FX.comp.length) cnt.comp=(cnt.comp||0);
+  const name=k=>(FX_SECS.find(x=>x[0]===k)||[k,k])[1];
+  const opts=cur=>FX_SECS.map(([k,n])=>`<option value="${k}" ${k===cur?"selected":""}>${esc(n)}</option>`).join("");
+  const row=(p,i)=>`<div class="dxfp${p.sec==="skip"?" off":""}"><select data-dxsec="${i}" aria-label="Розділ">${opts(p.sec)}</select><span class="dxft${p.bul?" bul":""}" title="${esc(p.t)}">${esc(short(p.t,170))}</span></div>`;
+  return `<div class="res"><label style="display:flex;gap:8px;align-items:baseline"><input type="checkbox" id="dxFrameOn" ${FX.on?"checked":""}><span><b>Пояснювальна записка${FX.paras.length>FX.introN?" і прикінцева частина":""}</b> — перенести текст програми в розділи кроку 4 дослівно</span></label>
+    <div class="tiny muted" style="margin:4px 0">Розпізнано: ${Object.entries(cnt).map(([k,n])=>`${esc(name(k))}${k==="comp"&&FX.comp.length?` (таблиця: ${FX.comp.length})`:` — ${n}`}`).join(" · ")||"нічого"}${FX.author?` · автори: ${esc(FX.author.replace(/\.$/,""))}`:""}. Абзаци віднесено до розділів за заголовками й першими словами — перевірте й за потреби змініть розділ.</div>
+    ${FX.on?`<details><summary class="tiny">Показати розподіл абзаців (${FX.paras.length})</summary><div class="dxfl">${FX.paras.map((p,i)=>(i===FX.introN&&i?`<div class="tiny muted" style="margin:6px 0 2px"><b>Після таблиць програми</b></div>`:"")+row(p,i)).join("")}</div></details>`:""}</div>`; }
+
 function buildProject(prog, an, title){
   const P=blankState(); P.title=title||prog.title||"Імпортована програма"; P.outcomes=an.outcomes; P.modules=[]; P.assign={}; P.rows={};
   const valid=new Set(an.outcomes.map(o=>o.c));
@@ -3158,7 +3252,7 @@ async function importDocx(file){
     const body=doc.getElementsByTagNameNS(WNS,"body")[0];
     const prog=docxProgramme(docxItems(body));
     if(!prog.mods.length) throw new Error("у документі не знайдено таблиць зі стовпцем «Очікувані результати навчання»");
-    const items=docxItems(body); DOCX={prog, file:file.name, items}; showDocxDialog();
+    const items=docxItems(body); let frame=null; try{ frame=docxFrame(items); }catch(e){ console.warn(e); } DOCX={prog, file:file.name, items, frame}; showDocxDialog();
   }catch(e){ toast("Не вдалося імпортувати: "+e.message); }
 }
 /* the structure of an imported programme before import: rename, move, promote / demote, merge, split, move rows */
@@ -3219,7 +3313,7 @@ function showDocxDialog(){
     <div class="mbd">
       <label class="tiny muted" for="dxTitle">Назва програми</label><input id="dxTitle" class="dxin" value="${esc(DOCX.title)}">
       <div class="res"><b>Знайдено в «${esc(DOCX.file)}»:</b> модулів — ${prog.mods.length}, тем — ${nT}, рядків таблиць — ${an.nRows}.
-</div>${fsHTML}${dxOutlineHTML()}
+</div>${fsHTML}${dxOutlineHTML()}${dxFrameHTML()}
       <div class="res"><b>Очікувані результати навчання переносяться дослівно, як в авторській програмі</b> — з авторськими формулюваннями та індексами. Конструктор нічого не додає, не розгортає й не замінює формулюваннями стандарту.
         <ul style="margin:6px 0 0">
           <li>з індексами орієнтирів: <b>${an.nIdx}</b></li>
@@ -3421,7 +3515,7 @@ function exportXLSX(){
   XLSX.utils.book_append_sheet(wb, ws2, "Зміст і діяльність");
   // sheet: introductory and final parts
   { const FB=frameBlocks(); if(FB.any){ const aoaF=[["Частина","Розділ","Текст"]];
-      FB.intro.forEach(b=>{ if(b.kind==="comp") b.rows.forEach(r=>aoaF.push(["Вступна","Компетентнісний потенціал: "+r.k, r.impl])); else aoaF.push(["Вступна", b.h, b.lines.join("\n")]); });
+      FB.intro.forEach(b=>{ if(b.kind==="comp"){ if((b.extra||[]).length) aoaF.push(["Вступна","Компетентнісний потенціал", b.extra.join("\n")]); } if(b.kind==="comp") b.rows.forEach(r=>aoaF.push(["Вступна","Компетентнісний потенціал: "+r.k, r.impl])); else aoaF.push(["Вступна", b.h, b.lines.join("\n")]); });
       FB.fin.forEach(b=>aoaF.push(["Прикінцева", b.h, b.lines.join("\n")]));
       const wsF=XLSX.utils.aoa_to_sheet(aoaF); wsF["!cols"]=[{wch:12},{wch:45},{wch:110}]; XLSX.utils.book_append_sheet(wb, wsF, "Вступна і прикінцева"); } }
   // sheet 3: coverage
@@ -3468,12 +3562,13 @@ async function exportDOCX(){
   const CW=[2800,6838];
   const ccell=(children,i,head)=>new D.TableCell({children, width:{size:CW[i],type:D.WidthType.DXA}, shading: head?{fill:"E4EDF6",type:D.ShadingType.CLEAR,color:"auto"}:undefined, margins:{top:60,bottom:60,left:100,right:100}});
   const blockDocx = b => { const out=[];
-    if(b.kind==="comp"){ if(!b.rows.length) return out; out.push(subH(b.h));
+    if(b.kind==="comp"){ if(!b.rows.length && !(b.extra||[]).length) return out; out.push(subH(b.h)); (b.extra||[]).forEach(l=>out.push(PB([RB(l)],{indent:{firstLine:567}})));
+      if(!b.rows.length) return out;
       out.push(new D.Table({width:{size:PORT_W,type:D.WidthType.DXA}, columnWidths:CW, rows:[new D.TableRow({tableHeader:true, children:["Ключова компетентність","Як реалізується в програмі"].map((h,i)=>ccell([P([R(h,{bold:true})])],i,true))}),
         ...b.rows.map(r=>new D.TableRow({children:[ccell([P([R(r.k)])],0), ccell(lines(r.impl).map(l=>P([R(l)])),1)]}))]}));
       return out; }
     if(!b.lines.length && !(b.assess && aTable)) return out; out.push(subH(b.h));
-    b.lines.forEach((l,i)=>out.push(PB([RB(b.kind==="list"?"– "+l : b.kind==="num"?`${i+1}. ${l}` : l)], {indent: b.kind==="p"?{firstLine:567}:{left:360}})));
+    b.lines.forEach((l,i)=>out.push(PB([RB(b.kind==="list"?(/:\s*$/.test(l)||/^[–-]\s/.test(l)?l:"– "+l) : b.kind==="num"?`${i+1}. ${l}` : l)], {indent: b.kind==="p"?{firstLine:567}:{left:360}})));
     return out; };
   const intro=children; const main=[]; const fin=[];
   if(FB.any){ intro.unshift(partH("І. Вступна частина")); FB.intro.forEach(b=>intro.push(...blockDocx(b))); main.push(partH("ІІ. Основна частина")); }
@@ -3691,7 +3786,7 @@ document.addEventListener("click", async e=>{
   if(c("#cpBtn")){ const ta=$("#cpText"); ta.select(); (navigator.clipboard?.writeText(ta.value)||Promise.reject()).then(()=>toast("Скопійовано"),()=>{ try{ document.execCommand("copy"); toast("Скопійовано"); }catch(e){ toast("Виділіть текст і натисніть Ctrl+C"); } }); return; }
   if(c("#dxStdParse")){ const r=parseText($("#dxStdText").value); if(!r.out.length){ toast("У тексті не знайдено орієнтирів з індексами."); return; } DOCX.extra=sortOutcomes(r.out.map(o=>({c:o.c,t:o.t}))); showDocxDialog(); toast(`Завантажено орієнтирів галузі: ${r.out.length}`); return; }
   if((b=c("[data-dx]"))){ dxOp(b.dataset.dx, b.dataset.i); dxRerender(); return; }
-  if(c("#dxGo")){ const P=buildProject(DOCX.prog, DOCX.an, $("#dxTitle").value.trim()); S=P; S.ui=blankState().ui; S.ui.active=allTopics()[0]?.id||null; applyDir(); cleanAssign(); save(); $("#modalHost").innerHTML=""; render(); showMetaDialog();
+  if(c("#dxGo")){ const P=buildProject(DOCX.prog, DOCX.an, $("#dxTitle").value.trim()); try{ fxApply(P, DOCX.frame); }catch(e){ console.warn(e); } S=P; S.ui=blankState().ui; S.ui.active=allTopics()[0]?.id||null; applyDir(); cleanAssign(); save(); $("#modalHost").innerHTML=""; render(); showMetaDialog();
     toast(`Імпортовано: ${S.modules.length} мод., ${allTopics().length} тем`); return; }
   if(c("#stdBtn")){ const keys=[...document.querySelectorAll("[data-std]:checked")].map(x=>x.dataset.std), akeys=[...document.querySelectorAll("[data-alls]:checked")].map(x=>x.dataset.alls); if(!keys.length && !akeys.length){ toast("Позначте хоча б один набір орієнтирів."); return; }
     loadParsed={out: [...keys.flatMap(k=>STD.sets[k]), ...akeys.flatMap(k=>ALLSTD.sets[k])].map(([c,t])=>({c,t})), topics:null};
@@ -3710,6 +3805,8 @@ document.addEventListener("change", e=>{
   if(t.id==="activeSel"){ S.ui.active=t.value; save(); render(); return; }
   if(t.id==="fSel"){ S.ui.filter=t.value; save(); render(); return; }
   if(t.id==="gSel"){ S.ui.group=t.value; save(); render(); return; }
+  if(t.matches?.("[data-dxsec]")){ DOCX.frame.paras[+t.dataset.dxsec].sec=t.value; const det=t.closest("details"); const o=det?.open; dxRerender(); if(o){ const d=document.querySelector(".dxfl")?.closest("details"); if(d) d.open=true; } return; }
+  if(t.id==="dxFrameOn"){ DOCX.frame.on=t.checked; dxRerender(); return; }
   if(t.matches?.("[data-sk]")){ const F=S.frame; F.skills=F.skills||{}; if(t.checked) F.skills[t.dataset.sk]=F.skills[t.dataset.sk]||""; else delete F.skills[t.dataset.sk]; save(); skRerender(); return; }
   if(t.matches?.("[data-eqtog]")){ S.frame=S.frame||{}; S.frame.equip=t.checked; save(); renderStep2(); return; }
   if(t.dataset?.val!==undefined && t.matches("[data-val]")){ const F=S.frame; F.vals=F.vals||{}; if(t.checked) F.vals[t.dataset.val]=F.vals[t.dataset.val]||""; else delete F.vals[t.dataset.val]; save(); valRerender(); return; }
@@ -3772,7 +3869,7 @@ document.addEventListener("input", e=>{
   if(t.matches("[data-mname]")){ S.modules.find(m=>m.id===t.dataset.mname).name=t.value; save(); return; }
   if(t.matches("[data-tname]")){ for(const m of S.modules){ const x=m.topics.find(x=>x.id===t.dataset.tname); if(x) x.name=t.value; } const th=document.querySelector(`th[data-th="${t.dataset.tname}"]`); if(th){ const tt=topicById(t.dataset.tname); th.title=tt.num+" "+tt.name; th.innerHTML=`<div><b>${tt.num}</b> ${esc(tt.name)}</div>`; } save(); return; }
   if(t.id==="q"){ S.ui.q=t.value; clearTimeout(qTimer); qTimer=setTimeout(()=>{ const pos=t.selectionStart; render(); const q=$("#q"); q.focus(); q.setSelectionRange(pos,pos); }, 250); return; }
-  if(t.matches("[data-fr]")){ S.frame[t.dataset.fr]=t.value; save(); autosize(t); accUpdate(t.dataset.fr==="principles"?"values":t.dataset.fr==="diff"?"assessNote":t.dataset.fr); const td=t.parentNode.querySelector(".todo"); const on=t.value.includes(TODO); if(td) td.classList.toggle("on",on); t.classList.toggle("hastodo",on); updateSteps(); return; }
+  if(t.matches("[data-fr]")){ S.frame[t.dataset.fr]=t.value; save(); autosize(t); accUpdate({principles:"values",valuesText:"values",skillsText:"skills",compText:"comp",diff:"assessNote"}[t.dataset.fr]||t.dataset.fr); const td=t.parentNode.querySelector(".todo"); const on=t.value.includes(TODO); if(td) td.classList.toggle("on",on); t.classList.toggle("hastodo",on); updateSteps(); return; }
   if(t.matches("[data-comp]")){ const c=S.frame.comp=S.frame.comp||{}; const i=t.dataset.comp; c[i]=c[i]||{}; c[i][t.dataset.ck]=t.value; save(); autosize(t); return; }
   if(t.matches("[data-uxtext]")){ const u=findRow(t.dataset.ur)?.ux?.find(x=>x.id===t.dataset.uxtext); if(u){ u.t=t.value; save(); } autosize(t);
     let n=t.nextElementSibling; while(n && n.matches(".wwarn,.wnote")){ const x=n.nextElementSibling; n.remove(); n=x; } t.insertAdjacentHTML("afterend", resWarnHTML([t.value])); return; }
