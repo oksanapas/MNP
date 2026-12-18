@@ -1732,9 +1732,11 @@ function fmtActLine(l){
   return l;
 }
 function fmtAct(t){ return String(t||"").split("\n").map(fmtActLine).filter(Boolean).join("\n"); }
+/* «Дізнаємося про A; B; C» → every line gets the verb: done by default (on import, when adding from the directory, after editing) */
+function autoVerbs(r){ const G=verbGaps(r.act||""); if(!G.length) return 0; const L=lines(r.act); for(const g of G) L[g.i]=g.to; r.act=fmtAct(L.join("\n")); return G.length; }
 function appendAct(rid, text){
   const r = findRow(rid); if(!r) return;
-  r.act = fmtAct((r.act.trim() ? r.act.replace(/\s+$/,"")+"\n" : "") + text);
+  r.act = fmtAct((r.act.trim() ? r.act.replace(/\s+$/,"")+"\n" : "") + text); autoVerbs(r);
   save();
 }
 
@@ -3793,7 +3795,7 @@ document.addEventListener("click", async e=>{
   if(c("#cpBtn")){ const ta=$("#cpText"); ta.select(); (navigator.clipboard?.writeText(ta.value)||Promise.reject()).then(()=>toast("Скопійовано"),()=>{ try{ document.execCommand("copy"); toast("Скопійовано"); }catch(e){ toast("Виділіть текст і натисніть Ctrl+C"); } }); return; }
   if(c("#dxStdParse")){ const r=parseText($("#dxStdText").value); if(!r.out.length){ toast("У тексті не знайдено орієнтирів з індексами."); return; } DOCX.extra=sortOutcomes(r.out.map(o=>({c:o.c,t:o.t}))); showDocxDialog(); toast(`Завантажено орієнтирів галузі: ${r.out.length}`); return; }
   if((b=c("[data-dx]"))){ dxOp(b.dataset.dx, b.dataset.i); dxRerender(); return; }
-  if(c("#dxGo")){ const P=buildProject(DOCX.prog, DOCX.an, $("#dxTitle").value.trim()); try{ fxApply(P, DOCX.frame); }catch(e){ console.warn(e); } S=P; S.ui=blankState().ui; S.ui.active=allTopics()[0]?.id||null; applyDir(); cleanAssign(); save(); $("#modalHost").innerHTML=""; render(); showMetaDialog();
+  if(c("#dxGo")){ const P=buildProject(DOCX.prog, DOCX.an, $("#dxTitle").value.trim()); try{ fxApply(P, DOCX.frame); }catch(e){ console.warn(e); } S=P; S.ui=blankState().ui; S.ui.active=allTopics()[0]?.id||null; applyDir(); cleanAssign(); const vb=snapS(); let nv=0; for(const R of Object.values(S.rows||{})) for(const r of R) nv+=autoVerbs(r); if(nv) UNDO.push(vb); save(); $("#modalHost").innerHTML=""; render(); showMetaDialog(); if(nv) toast(`Дієслово додано до рядків видів діяльності: ${nv}. Перевірте відмінки слів після дієслова.`, true);
     toast(`Імпортовано: ${S.modules.length} мод., ${allTopics().length} тем`); return; }
   if(c("#stdBtn")){ const keys=[...document.querySelectorAll("[data-std]:checked")].map(x=>x.dataset.std), akeys=[...document.querySelectorAll("[data-alls]:checked")].map(x=>x.dataset.alls); if(!keys.length && !akeys.length){ toast("Позначте хоча б один набір орієнтирів."); return; }
     loadParsed={out: [...keys.flatMap(k=>STD.sets[k]), ...akeys.flatMap(k=>ALLSTD.sets[k])].map(([c,t])=>({c,t})), topics:null};
@@ -3886,7 +3888,8 @@ document.addEventListener("input", e=>{
   if(t.id==="refq"){ refState.q=t.value; const pos=t.selectionStart; renderRef(); const q=$("#refq"); q.focus(); q.setSelectionRange(pos,pos); return; }
 });
 const UXCARET={id:null};
-document.addEventListener("focusout", e=>{ if(e.target.closest?.(".drawer.full [contenteditable]")){ refEditCommit(e.target); return; } if(e.target.matches?.("[data-uxtext]")){ UXCARET.id=e.target.dataset.uxtext; setTimeout(()=>{ UXCARET.id=null; }, 400); }
+document.addEventListener("focusout", e=>{ if(e.target.closest?.(".drawer.full [contenteditable]")){ refEditCommit(e.target); return; }
+  if(e.target.matches?.('.prog textarea[data-f="act"]')){ const t=e.target, r=findRow(t.dataset.r); if(r){ const before=snapS(); const n=autoVerbs(r); if(n){ save(); t.value=r.act; autosize(t); UNDO.push(before); toast(`Дієслово додано до рядків: ${n}. Перевірте відмінки слів після дієслова.`, true); } } } if(e.target.matches?.("[data-uxtext]")){ UXCARET.id=e.target.dataset.uxtext; setTimeout(()=>{ UXCARET.id=null; }, 400); }
   const dn=e.target.closest?.("[data-dxname]");
   if(dn && DOCX){ const [k,mi,ti]=dn.dataset.dxname.split("|"); const v=dn.textContent.replace(/\s+/g," ").trim(); const o = k==="m" ? DOCX.prog.mods[+mi] : DOCX.prog.mods[+mi]?.topics[+ti];
     if(o){ if(v && v!==o.name){ o.name=v; } else if(!v) dn.textContent=o.name; } return; }
